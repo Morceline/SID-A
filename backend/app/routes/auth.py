@@ -30,7 +30,11 @@ def login(dados: UsuarioLogin, db: Session = Depends(get_db)):
     if not resultado:
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
 
+    # O service 'autenticar_usuario' deve retornar o objeto do usuário encontrado
+    user = resultado["user"]
+
     return {
-        "token": resultado["token"],
-        "nome": resultado["user"].nome
+        "token": resultado["token"], 
+        "nome": user.nome,
+        "role": user.role # Enviando explicitamente para o frontend guardar
     }

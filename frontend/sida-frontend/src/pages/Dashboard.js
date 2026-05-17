@@ -1,23 +1,34 @@
-import React from 'react';
-import Mapa from '../components/Mapa';
-import ListaEventos from '../components/ListaEventos';
-import PainelInfo from '../components/PainelInfo';
+import React, { useContext } from 'react';
+import { AuthContext } from '../context/AuthContext';
+
+import DashboardAdmin from './dashboards/DashboardAdmin'; 
+import DashboardBarqueiro from './dashboards/DashboardBarqueiro'; import DashboardCliente from './dashboards/DashboardCliente';
 
 function Dashboard() {
-  return (
-    <div style={{ padding: '20px' }}>
-      <h1>Dashboard do Sistema</h1>
-      <div style={{ display: 'flex', gap: '20px' }}>
-        <div style={{ flex: 2 }}>
-          <Mapa />
-        </div>
-        <div style={{ flex: 1 }}>
-          <PainelInfo />
-          <ListaEventos />
-        </div>
-      </div>
-    </div>
-  );
+
+  const { auth } = useContext(AuthContext);
+
+  if (!auth) {
+    return <p>Carregando...</p>;
+  }
+
+  switch (auth.role) {
+
+    case "cliente":
+      return <DashboardCliente />;
+
+    case "barqueiro":
+      return <DashboardBarqueiro />;
+
+    case "admin":
+      return <DashboardAdmin />;
+
+    default:
+      return <p>Perfil inválido</p>;
+  }
 }
 
 export default Dashboard;
+
+
+

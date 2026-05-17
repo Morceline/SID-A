@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends
 from app.database.connection import SessionLocal
-from app.models.evento import Evento, Viagem
-from app.services.processamento import salvar_evento
-from app.services.processamento import detectar_anomalia, calcular_eta
+from app.models.evento import Evento
+from app.models.viagem import Viagem
+from app.services.processamento import salvar_evento, processar_evento
+from app.services.analise import detectar_atraso, detectar_desvio, calcular_eta
 from app.services.deps import get_usuario_logado
 
 router = APIRouter()
@@ -67,7 +68,7 @@ def analisar_viagem(viagem_id: int):
     db = SessionLocal()
     eventos = db.query(Evento).filter(Evento.viagem_id == viagem_id).all()
 
-    tem_anomalia = detectar_anomalia(eventos)
+    tem_anomalia = processar_evento(eventos)
 
     return {
         "anomalia": tem_anomalia,

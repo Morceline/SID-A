@@ -1,10 +1,30 @@
-from pydantic import BaseModel, EmailStr
+import re
+from pydantic import BaseModel, EmailStr, field_validator
 
-#SCHEMA (Pydantic) - Valida dados de entrada e saída do sistema
 class UsuarioCreate(BaseModel):
     nome: str
     email: EmailStr
     senha: str
+    role: str = "cliente" 
+
+    @field_validator("senha")
+    def validar_senha(cls, v):
+        if len(v) < 8:
+            raise ValueError("Senha deve ter no mínimo 8 caracteres")
+
+        if not re.search(r"[A-Z]", v):
+            raise ValueError("Senha deve ter letra maiúscula")
+
+        if not re.search(r"[a-z]", v):
+            raise ValueError("Senha deve ter letra minúscula")
+
+        if not re.search(r"\d", v):
+            raise ValueError("Senha deve ter número")
+
+        if not re.search(r"[!@#$%^&*]", v):
+            raise ValueError("Senha deve ter caractere especial")
+
+        return v
 
 class UsuarioLogin(BaseModel):
     email: EmailStr
@@ -14,6 +34,7 @@ class UsuarioResponse(BaseModel):
     id: int
     nome: str
     email: str
+    role: str 
 
     class Config:
         from_attributes = True

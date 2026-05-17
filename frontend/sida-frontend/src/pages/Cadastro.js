@@ -1,74 +1,121 @@
 import React, { useState } from 'react';
 import api from '../services/api';
+import Input from '../components/ui/Input';
+import Button from '../components/ui/Button';
+import FormContainer from '../components/ui/FormContainer';
+import Loader from '../components/ui/Loader';
+import { useNavigate } from 'react-router-dom';
 
 function Cadastro() {
-  const [form, setForm] = useState({
-    nome: "",
-    email: "",
-    senha: "",
-    confirmar: ""
-  });
-
+  const [form, setForm] = useState({ nome: "", email: "", senha: "", confirmar: "" });
   const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
+  // Inicializa o hook de navegação
+  const navigate = useNavigate();
 
-  // Função de validação local (antes de gastar internet enviando ao back)
-  function validar() {
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const validar = () => {
     if (!form.nome || !form.email || !form.senha) return "Preencha todos os campos";
-    if (form.senha.length < 6) return "Senha muito curta (mín. 6 caracteres)";
     if (form.senha !== form.confirmar) return "Senhas não coincidem";
     return null;
-  }
+  };
 
   const handleCadastro = async () => {
     const erroValidacao = validar();
-    if (erroValidacao) {
-      setErro(erroValidacao);
-      return;
-    }
+    if (erroValidacao) return setErro(erroValidacao);
 
     setLoading(true);
     setErro("");
 
     try {
-      // Chama o endpoint de cadastro do backend
+      // Chamada para o backend SID-A
       await api.post("/auth/register", {
         nome: form.nome,
         email: form.email,
         senha: form.senha
       });
-
-      alert("Conta criada com sucesso! Agora faça login.");
-      // Redirecionar para login aqui 
+      
+      // Feedback de sucesso e redirecionamento
+      alert("Conta criada com sucesso!");
+      navigate("/login"); 
+      
     } catch (e) {
-      // Pega a mensagem de erro que vem do Backend 
-      const msgErro = e.response?.data?.detail || e.response?.data?.erro || "Erro ao cadastrar";
-      setErro(msgErro);
+      // Tratamento de erro robusto para respostas do FastAPI
+      const erroBackend = e.response?.data?.detail;
+      
+      if (Array.isArray(erroBackend)) {
+        // Pega a mensagem detalhada do Pydantic 
+        setErro(erroBackend[0].msg);
+      } else if (typeof erroBackend === "string") {
+        setErro(erroBackend);
+      } else {
+        setErro("Erro ao cadastrar. Verifique os dados ou a conexão.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ padding: '20px' }}>
-      <h2>Cadastro de Usuário</h2>
-      {erro && <p style={{ color: 'red', fontWeight: 'bold' }}>{erro}</p>}
-      
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '250px' }}>
-        <input name="nome" placeholder="Nome Completo" onChange={handleChange} />
-        <input name="email" type="email" placeholder="E-mail" onChange={handleChange} />
-        <input name="senha" type="password" placeholder="Senha" onChange={handleChange} />
-        <input name="confirmar" type="password" placeholder="Confirmar Senha" onChange={handleChange} />
-        
-        <button onClick={handleCadastro} disabled={loading}>
-          {loading ? "Processando..." : "Cadastrar"}
-        </button>
+    <FormContainer title="Cadastro de Usuário">
+      {/* Exibição amigável do erro */}
+      {erro && (
+        <p style={{ 
+          color: 'red', 
+          textAlign: 'center', 
+          backgroundColor: '#ffe6e6', 
+          padding: '10px', 
+          borderRadius: '4px' 
+        }}>
+          {erro}
+        </p>
+      )}
+
+      <Input 
+        name="nome" 
+        placeholder="Nome Completo" 
+        value={form.nome} 
+        onChange={handleChange} 
+      />
+      <Input 
+        name="email" 
+        type="email" 
+        placeholder="E-mail" 
+        value={form.email} 
+        onChange={handleChange} 
+      />
+      <Input 
+        name="senha" 
+        type="password" 
+        placeholder="Senha" 
+        value={form.senha} 
+        onChange={handleChange} 
+      />
+      <Input 
+        name="confirmar" 
+        type="password" 
+        placeholder="Confirmar Senha" 
+        value={form.confirmar} 
+        onChange={handleChange} 
+      />
+
+      <Button onClick={handleCadastro} disabled={loading}>
+        {loading ? <Loader /> : "Cadastrar"}
+      </Button>
+
+      <div style={{ marginTop: '15px', textAlign: 'center' }}>
+        <p style={{ fontSize: '14px' }}>
+          Já tem uma conta? <span 
+            onClick={() => navigate("/login")} 
+            style={{ color: '#007bff', cursor: 'pointer', fontWeight: 'bold' }}
+          >
+            Faça login
+          </span>
+        </p>
       </div>
-    </div>
+    </FormContainer>
   );
 }
 

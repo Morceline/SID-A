@@ -1,3 +1,4 @@
+import bcrypt
 from app.models.usuario import Usuario
 from app.services.security import hash_senha, verificar_senha
 from app.services.token import criar_token
@@ -11,7 +12,8 @@ def registrar_usuario(db, dados):
     novo_usuario = Usuario(
         nome=dados.nome,
         email=dados.email,
-        senha=hash_senha(dados.senha)
+        senha=hash_senha(dados.senha),
+        role=dados.role
     )
 
     db.add(novo_usuario)
@@ -30,7 +32,10 @@ def autenticar_usuario(db, dados):
     if not verificar_senha(dados.senha, user.senha):
         return None
 
-    token = criar_token({"sub": str(user.id)})
+    token = criar_token({
+        "sub": str(user.id),
+        "role": user.role
+    })
 
     return {
         "user": user,

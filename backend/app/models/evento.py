@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, Float, String, ForeignKey
+from sqlalchemy.orm import relationship
 from app.database.connection import Base
 
 class Evento(Base):
@@ -9,3 +10,6 @@ class Evento(Base):
     latitude = Column(Float)
     longitude = Column(Float)
     tipo = Column(String)  # inicio, posicao, parada, entrega
+
+    # Relacionamento com a Viagem correspondente
+    viagem = relationship("Viagem", back_populates="eventos")
