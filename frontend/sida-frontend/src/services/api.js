@@ -1,3 +1,5 @@
+// Centraliza Axios para facilitar manutenção e configuração global, como autenticação e baseURL.
+
 import axios from "axios";
 
 const api = axios.create({

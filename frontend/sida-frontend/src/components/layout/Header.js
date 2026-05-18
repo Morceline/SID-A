@@ -1,0 +1,5 @@
+/*logo,
+perfil,
+configurações,
+ajuda.
+*/

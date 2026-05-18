@@ -1,0 +1,5 @@
+/* padronizar:
+margem,
+largura,
+responsividade
+*/
