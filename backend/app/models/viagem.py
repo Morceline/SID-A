@@ -1,23 +1,35 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from datetime import datetime, timedelta
+
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
+
 from app.database.connection import Base
-import datetime
+
 
 class Viagem(Base):
     __tablename__ = "viagens"
 
     id = Column(Integer, primary_key=True, index=True)
-    nome = Column(String, nullable=True) 
-    
-    # Novos campos logísticos do seu roteiro
+    nome = Column(String, nullable=True)
     origem = Column(String, nullable=False)
     destino = Column(String, nullable=False)
-    status = Column(String, default="Pendente", nullable=False) # Pendente, Em andamento, Finalizada, etc.
-    data_partida = Column(DateTime, default=datetime.datetime.utcnow)
-    data_chegada = Column(DateTime, nullable=True)
-    
-    usuario_id = Column(Integer, ForeignKey("usuarios.id"))
+    origem_lat = Column(Float, nullable=True)
+    origem_lon = Column(Float, nullable=True)
+    destino_lat = Column(Float, nullable=True)
+    destino_lon = Column(Float, nullable=True)
+    tipo_carga = Column(String, nullable=True)
 
-    # Relacionamentos 
-    usuario = relationship("Usuario", back_populates="viagens")
+    status = Column(String, default="programada", nullable=False)
+    data_partida = Column(DateTime, default=datetime.utcnow, nullable=False)
+    data_chegada = Column(DateTime, nullable=True)
+    duracao_prevista_minutos = Column(Integer, default=720, nullable=False)
+    eta = Column(DateTime, default=lambda: datetime.utcnow() + timedelta(hours=12), nullable=True)
+
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    embarcacao_id = Column(Integer, ForeignKey("embarcacoes.id"), nullable=True)
+
+    barqueiro = relationship("Usuario", back_populates="viagens", foreign_keys=[usuario_id])
+    embarcacao = relationship("Embarcacao", back_populates="viagens")
+    encomendas = relationship("Encomenda", back_populates="viagem", cascade="all, delete-orphan")
     eventos = relationship("Evento", back_populates="viagem", cascade="all, delete-orphan")
+    alertas = relationship("Ocorrencia", back_populates="viagem", cascade="all, delete-orphan")

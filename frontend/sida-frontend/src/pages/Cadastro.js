@@ -1,120 +1,89 @@
-import React, { useState } from 'react';
-import api from '../services/api';
-import Input from '../components/ui/Input';
-import Button from '../components/ui/Button';
-import FormContainer from '../components/ui/FormContainer';
-import Loader from '../components/ui/Loader';
-import { useNavigate } from 'react-router-dom';
+import React, { useContext, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import Button from "../components/ui/Button";
+import FormContainer from "../components/ui/FormContainer";
+import Input from "../components/ui/Input";
+import Loader from "../components/ui/Loader";
+import { ThemeContext } from "../context/ThemeContext";
+import api from "../services/api";
+
+import bgAmazonia from "../assets/backgrounds/bg-amazonia.png";
+import bgFloresta from "../assets/backgrounds/bg-floresta.png";
+import bgOceano from "../assets/backgrounds/bg-oceano.png";
+
+const backgrounds = {
+  amazonia: bgAmazonia,
+  floresta: bgFloresta,
+  oceano: bgOceano,
+};
 
 function Cadastro() {
-  const [form, setForm] = useState({ nome: "", email: "", senha: "", confirmar: "" });
+  const [dados, setDados] = useState({ nome: "", email: "", senha: "", confirmarSenha: "" });
   const [erro, setErro] = useState("");
+  const [sucesso, setSucesso] = useState("");
   const [loading, setLoading] = useState(false);
-
-  // Inicializa o hook de navegação
+  const { settings } = useContext(ThemeContext);
   const navigate = useNavigate();
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const validar = () => {
-    if (!form.nome || !form.email || !form.senha) return "Preencha todos os campos";
-    if (form.senha !== form.confirmar) return "Senhas não coincidem";
-    return null;
+  const handleChange = (event) => {
+    setDados((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 
-  const handleCadastro = async () => {
-    const erroValidacao = validar();
-    if (erroValidacao) return setErro(erroValidacao);
+  const handleCadastro = async (event) => {
+    event.preventDefault();
+
+    if (dados.senha !== dados.confirmarSenha) {
+      setErro("As senhas não coincidem.");
+      return;
+    }
 
     setLoading(true);
     setErro("");
+    setSucesso("");
 
     try {
-      // Chamada para o backend SID-A
       await api.post("/auth/register", {
-        nome: form.nome,
-        email: form.email,
-        senha: form.senha
+        nome: dados.nome,
+        email: dados.email,
+        senha: dados.senha,
       });
-      
-      // Feedback de sucesso e redirecionamento
-      alert("Conta criada com sucesso!");
-      navigate("/login"); 
-      
-    } catch (e) {
-      // Tratamento de erro robusto para respostas do FastAPI
-      const erroBackend = e.response?.data?.detail;
-      
-      if (Array.isArray(erroBackend)) {
-        // Pega a mensagem detalhada do Pydantic 
-        setErro(erroBackend[0].msg);
-      } else if (typeof erroBackend === "string") {
-        setErro(erroBackend);
-      } else {
-        setErro("Erro ao cadastrar. Verifique os dados ou a conexão.");
-      }
+
+      setSucesso("Cadastro criado. Aguarde o administrador concluir sua configuração.");
+      setTimeout(() => navigate("/login", { replace: true }), 1200);
+    } catch (error) {
+      setErro(error.response?.data?.detail || "Erro ao efetuar o cadastro. Verifique os dados.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <FormContainer title="Cadastro de Usuário">
-      {/* Exibição amigável do erro */}
-      {erro && (
-        <p style={{ 
-          color: 'red', 
-          textAlign: 'center', 
-          backgroundColor: '#ffe6e6', 
-          padding: '10px', 
-          borderRadius: '4px' 
-        }}>
-          {erro}
+    <FormContainer title="Criar conta" background={backgrounds[settings.background] || bgAmazonia}>
+      <form onSubmit={handleCadastro} className="auth-form">
+        {erro && <p className="message message--error">{erro}</p>}
+        {sucesso && <p className="message message--success">{sucesso}</p>}
+
+        <Input label="Nome completo" name="nome" placeholder="Seu nome completo" value={dados.nome} onChange={handleChange} required />
+        <Input label="E-mail" name="email" type="email" placeholder="seu@email.com" value={dados.email} onChange={handleChange} required />
+        <Input label="Senha" name="senha" type="password" placeholder="••••••••" value={dados.senha} onChange={handleChange} required />
+        <Input
+          label="Confirmar senha"
+          name="confirmarSenha"
+          type="password"
+          placeholder="••••••••"
+          value={dados.confirmarSenha}
+          onChange={handleChange}
+          required
+        />
+
+        <Button type="submit" disabled={loading}>
+          {loading ? <Loader /> : "Cadastrar"}
+        </Button>
+
+        <p className="auth-footer">
+          Já possui cadastro? <Link to="/login">Fazer login</Link>
         </p>
-      )}
-
-      <Input 
-        name="nome" 
-        placeholder="Nome Completo" 
-        value={form.nome} 
-        onChange={handleChange} 
-      />
-      <Input 
-        name="email" 
-        type="email" 
-        placeholder="E-mail" 
-        value={form.email} 
-        onChange={handleChange} 
-      />
-      <Input 
-        name="senha" 
-        type="password" 
-        placeholder="Senha" 
-        value={form.senha} 
-        onChange={handleChange} 
-      />
-      <Input 
-        name="confirmar" 
-        type="password" 
-        placeholder="Confirmar Senha" 
-        value={form.confirmar} 
-        onChange={handleChange} 
-      />
-
-      <Button onClick={handleCadastro} disabled={loading}>
-        {loading ? <Loader /> : "Cadastrar"}
-      </Button>
-
-      <div style={{ marginTop: '15px', textAlign: 'center' }}>
-        <p style={{ fontSize: '14px' }}>
-          Já tem uma conta? <span 
-            onClick={() => navigate("/login")} 
-            style={{ color: '#007bff', cursor: 'pointer', fontWeight: 'bold' }}
-          >
-            Faça login
-          </span>
-        </p>
-      </div>
+      </form>
     </FormContainer>
   );
 }

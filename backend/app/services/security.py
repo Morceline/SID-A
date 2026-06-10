@@ -1,28 +1,20 @@
 import bcrypt
 
-def hash_senha(senha: str) -> str:
-    print("DEBUG senha recebida:", senha)
-    print("DEBUG tipo:", type(senha))
 
+def hash_senha(senha: str) -> str:
     if not isinstance(senha, str):
-        raise ValueError(f"Senha inválida. Tipo: {type(senha)}")
+        raise ValueError("Senha inválida")
 
     senha_bytes = senha.encode("utf-8")
 
-    print("DEBUG tamanho bytes:", len(senha_bytes))
-
     if len(senha_bytes) > 72:
-        raise ValueError("Senha muito longa (máx 72 bytes)")
+        raise ValueError("Senha muito longa, use no máximo 72 bytes")
 
-    hashed = bcrypt.hashpw(senha_bytes, bcrypt.gensalt())
+    return bcrypt.hashpw(senha_bytes, bcrypt.gensalt()).decode("utf-8")
 
-    return hashed.decode("utf-8")
 
 def verificar_senha(senha: str, hash_senha: str) -> bool:
     if not senha or not hash_senha:
         return False
 
-    return bcrypt.checkpw(
-        senha.encode("utf-8"),
-        hash_senha.encode("utf-8")
-    )
+    return bcrypt.checkpw(senha.encode("utf-8"), hash_senha.encode("utf-8"))

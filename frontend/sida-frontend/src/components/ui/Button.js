@@ -2,19 +2,32 @@ import React from "react";
 
 export default function Button({
   children,
-  className = "",
-  type = "button",
-  disabled = false,
+  disabled,
   style,
+  className, 
   ...props
 }) {
   return (
     <button
-      type={type}
       disabled={disabled}
-      style={style}
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none ${className}`}
       {...props}
+      className={className} 
+      style={{
+        width: "100%",
+        padding: "14px",
+        border: "none",
+        borderRadius: "10px",
+        fontWeight: "700",
+        fontSize: "16px",
+        cursor: disabled ? "not-allowed" : "pointer",
+        color: "white",
+        background:
+          "linear-gradient(90deg, #2d5f4d 0%, #3a6b7c 100%)",
+        opacity: disabled ? 0.7 : 1,
+        transition: "0.2s",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
+        ...style
+      }}
     >
       {children}
     </button>

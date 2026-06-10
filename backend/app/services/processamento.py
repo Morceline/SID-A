@@ -5,7 +5,7 @@ from app.services.analise import detectar_atraso, detectar_desvio
 def salvar_evento(data):
     db = SessionLocal()
     try:
-        # 1. Criar o objeto conforme seu modelo
+        #Criar o objeto conforme seu modelo
         evento = Evento(
             viagem_id=data["viagem_id"],
             latitude=data["lat"],
@@ -37,7 +37,7 @@ def processar_evento(eventos):
     if atraso:
         alerta.append(atraso)
 
-    # Nota: rota_esperada vazia 
+    # rota_esperada vazia 
     desvio = detectar_desvio(eventos, rota_esperada=[])
     if desvio:
         alerta.append(desvio)

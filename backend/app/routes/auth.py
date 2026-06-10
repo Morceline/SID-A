@@ -23,12 +23,27 @@ def register(dados: UsuarioCreate, db: Session = Depends(get_db)):
 
     return {"msg": "Usuário criado com sucesso"}
 
+
+@router.options("/register")
+def register_options():
+    # Preflight CORS (OPTIONS)
+    return {}
+
+
+@router.options("/login")
+def login_options():
+    # Preflight CORS (OPTIONS)
+    return {}
+
+
 @router.post("/login")
 def login(dados: UsuarioLogin, db: Session = Depends(get_db)):
     resultado = autenticar_usuario(db, dados)
 
+
     if not resultado:
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
+
 
     # O service 'autenticar_usuario' deve retornar o objeto do usuário encontrado
     user = resultado["user"]

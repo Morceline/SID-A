@@ -1,7 +1,7 @@
 from jose import jwt
 from datetime import datetime, timedelta
 
-SECRET_KEY = "segredo_super_forte"
+SECRET_KEY = "secret_one_one"
 ALGORITHM = "HS256"
 
 def criar_token(data: dict):

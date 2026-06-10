@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, String
+from sqlalchemy import Column, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
+
 from app.database.connection import Base
+
 
 class Usuario(Base):
     __tablename__ = "usuarios"
@@ -15,6 +17,9 @@ class Usuario(Base):
     sexo = Column(String, nullable=True)
     foto = Column(String, nullable=True)
 
-    role = Column(String, default="cliente", nullable=False)
+    role = Column(String, default="usuarioBase", nullable=False)
+    embarcacao_id = Column(Integer, ForeignKey("embarcacoes.id"), nullable=True)
 
-    viagens = relationship("Viagem", back_populates="usuario", cascade="all, delete-orphan")
+    embarcacao = relationship("Embarcacao", back_populates="barqueiros")
+    viagens = relationship("Viagem", back_populates="barqueiro", foreign_keys="Viagem.usuario_id")
+    encomendas = relationship("Encomenda", back_populates="cliente", foreign_keys="Encomenda.cliente_id")

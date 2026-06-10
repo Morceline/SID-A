@@ -1,109 +1,116 @@
-/* token,
-role,
-login,
-logout
-*/
-
-import React, { createContext, useState, useEffect } from 'react';
-import api from '../services/api';
+import React, { createContext, useEffect, useMemo, useState } from "react";
+import api from "../services/api";
 
 export const AuthContext = createContext();
 
+const roleAliases = {
+  administrador: "admin",
+  admin: "admin",
+  barqueiro: "barqueiro",
+  cliente: "cliente",
+  varejista: "varejista",
+  usuariobase: "usuarioBase",
+  "usuario-base": "usuarioBase",
+  base: "usuarioBase",
+};
+
+export const normalizeRole = (role) => {
+  if (!role) return "";
+  const normalized = String(role).trim().toLowerCase();
+  return roleAliases[normalized] || normalized;
+};
+
+const clearStoredAuth = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("role");
+  localStorage.removeItem("nome");
+  delete api.defaults.headers.Authorization;
+};
+
 export const AuthProvider = ({ children }) => {
-
-  // Estado global de autenticação
   const [auth, setAuth] = useState(null);
-
-  // Controle de carregamento inicial
   const [loading, setLoading] = useState(true);
 
-  /*
-    useEffect:
-    Executa automaticamente quando o sistema inicia.
-    Objetivo:
-    - recuperar sessão salva
-    - manter usuário logado após F5
-  */
-
   useEffect(() => {
+    let mounted = true;
 
-    const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
-    const nome = localStorage.getItem('nome');
+    const restoreSession = async () => {
+      const token = localStorage.getItem("token");
 
-    // Se existir token salvo:
-    if (token) {
+      if (!token) {
+        clearStoredAuth();
+        if (mounted) setLoading(false);
+        return;
+      }
 
-      // Configura automaticamente o token em TODAS requisições futuras
       api.defaults.headers.Authorization = `Bearer ${token}`;
 
-      // Alimenta estado global
-      setAuth({
-        token,
-        role,
-        nome
-      });
-    }
+      try {
+        const response = await api.get("/usuario/me");
+        const user = response.data || {};
+        const role = normalizeRole(user.role || localStorage.getItem("role"));
+        const nome = user.nome || localStorage.getItem("nome") || "";
 
-    setLoading(false);
+        localStorage.setItem("role", role);
+        localStorage.setItem("nome", nome);
 
+        if (mounted) {
+          setAuth({
+            token,
+            role,
+            nome,
+            user,
+          });
+        }
+      } catch (error) {
+        clearStoredAuth();
+        if (mounted) setAuth(null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  /*
-    LOGIN
-    Salva sessão globalmente
-  */
-
   const login = (data) => {
+    const token = data.token || data.access_token;
+    const role = normalizeRole(data.role || data.perfil);
+    const nome = data.nome || data.name || "";
 
-    // Persistência local
-    localStorage.setItem('token', data.token);
-    localStorage.setItem('role', data.role);
-    localStorage.setItem('nome', data.nome);
+    localStorage.setItem("token", token);
+    localStorage.setItem("role", role);
+    localStorage.setItem("nome", nome);
 
-    // Configura token global nas requisições
-    api.defaults.headers.Authorization = `Bearer ${data.token}`;
+    api.defaults.headers.Authorization = `Bearer ${token}`;
 
-    // Atualiza estado React
     setAuth({
-      token: data.token,
-      role: data.role,
-      nome: data.nome
+      token,
+      role,
+      nome,
+      user: data.user || null,
     });
   };
 
-  /*
-    LOGOUT
-    Limpa sessão inteira
-  */
-
   const logout = () => {
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('role');
-    localStorage.removeItem('nome');
-
-    delete api.defaults.headers.Authorization;
-
+    clearStoredAuth();
     setAuth(null);
   };
 
-  /*
-    Provider:
-    Compartilha autenticação com todo o sistema
-  */
-
-  return (
-    <AuthContext.Provider
-      value={{
-        auth,
-        login,
-        logout,
-        loading
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({
+      auth,
+      login,
+      logout,
+      loading,
+      normalizeRole,
+    }),
+    [auth, loading]
   );
-};
 
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

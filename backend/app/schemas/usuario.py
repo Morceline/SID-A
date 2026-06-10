@@ -5,7 +5,7 @@ class UsuarioCreate(BaseModel):
     nome: str
     email: EmailStr
     senha: str
-    role: str = "cliente" 
+    role: str = "usuarioBase" 
 
     @field_validator("senha")
     def validar_senha(cls, v):

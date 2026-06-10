@@ -1,23 +1,33 @@
 import React, { useContext } from "react";
-import { Navigate } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
+import { Navigate, useLocation } from "react-router-dom";
+import { AuthContext, normalizeRole } from "../context/AuthContext";
 
-function PrivateRoute({ children }) {
-
+function PrivateRoute({ children, allowedRoles }) {
   const { auth, loading } = useContext(AuthContext);
+  const location = useLocation();
 
   if (loading) {
-    return <p>Carregando...</p>;
+    return (
+      <div className="route-loading">
+        <span>Carregando...</span>
+      </div>
+    );
   }
 
-  // NÃO autenticado
-  if (!auth) {
-    return <Navigate to="/login" />;
+  if (!auth?.token) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  // autenticado
+  if (allowedRoles?.length) {
+    const currentRole = normalizeRole(auth.role);
+    const allowed = allowedRoles.map(normalizeRole);
+
+    if (!allowed.includes(currentRole)) {
+      return <Navigate to="/dashboard" replace />;
+    }
+  }
+
   return children;
 }
 
 export default PrivateRoute;
-

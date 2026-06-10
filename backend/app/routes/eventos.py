@@ -1,96 +1,57 @@
-from fastapi import APIRouter, Depends
-from app.database.connection import SessionLocal
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
 from app.models.evento import Evento
 from app.models.viagem import Viagem
-from app.services.processamento import salvar_evento, processar_evento
-from app.services.analise import detectar_atraso, detectar_desvio, calcular_eta
-from app.services.deps import get_usuario_logado
+from app.services.deps import get_db, require_roles
+from app.services.eta import calcular_eta_viagem
+from app.services.serializers import evento_dict
 
 router = APIRouter()
+
 
 @router.post("/evento")
 def criar_evento(
     lat: float,
     lon: float,
     viagem_id: int,
-    tipo: str,
-    usuario = Depends(get_usuario_logado)
+    tipo: str = "posicao",
+    velocidade: float | None = None,
+    db: Session = Depends(get_db),
+    _usuario=Depends(require_roles("admin", "barqueiro")),
 ):
-    db = SessionLocal()
+    viagem = db.query(Viagem).filter(Viagem.id == viagem_id).first()
 
-    evento = Evento(
-        viagem_id=viagem_id,
-        latitude=lat,
-        longitude=lon,
-        tipo=tipo
-    )
+    if not viagem:
+        raise HTTPException(status_code=404, detail="Viagem não encontrada")
 
+    evento = Evento(viagem_id=viagem_id, latitude=lat, longitude=lon, tipo=tipo, velocidade=velocidade)
     db.add(evento)
+    calcular_eta_viagem(db, viagem)
     db.commit()
+    db.refresh(evento)
+    return evento_dict(evento)
 
-    return {
-        "status": "evento salvo",
-        "usuario": usuario.nome
-    }
 
 @router.get("/eventos")
-def listar_eventos():
-    db = SessionLocal()
-    eventos = db.query(Evento).all()
+def listar_eventos(db: Session = Depends(get_db), _usuario=Depends(require_roles("admin"))):
+    eventos = db.query(Evento).order_by(Evento.capturado_em.desc()).all()
+    return [evento_dict(evento) for evento in eventos]
 
-    return [
-        {
-            "id": e.id,
-            "viagem_id": e.viagem_id,
-            "lat": e.latitude,
-            "lon": e.longitude,
-            "tipo": e.tipo
-        }
-        for e in eventos
-    ]
 
 @router.get("/viagem/{viagem_id}/eventos")
-def eventos_por_viagem(viagem_id: int):
-    db = SessionLocal()
-    eventos = db.query(Evento).filter(Evento.viagem_id == viagem_id).all()
+def eventos_por_viagem(viagem_id: int, db: Session = Depends(get_db), _usuario=Depends(require_roles("admin", "barqueiro", "cliente", "varejista"))):
+    eventos = db.query(Evento).filter(Evento.viagem_id == viagem_id).order_by(Evento.capturado_em).all()
+    return [evento_dict(evento) for evento in eventos]
 
-    return [
-        {
-            "lat": e.latitude,
-            "lon": e.longitude,
-            "tipo": e.tipo
-        }
-        for e in eventos
-    ]
-
-@router.get("/viagem/{viagem_id}/analise")
-def analisar_viagem(viagem_id: int):
-    db = SessionLocal()
-    eventos = db.query(Evento).filter(Evento.viagem_id == viagem_id).all()
-
-    tem_anomalia = processar_evento(eventos)
-
-    return {
-        "anomalia": tem_anomalia,
-        "total_eventos": len(eventos)
-    }
 
 @router.get("/viagem/{viagem_id}/eta")
-def eta_viagem(viagem_id: int):
-    db = SessionLocal()
-    eventos = db.query(Evento).filter(Evento.viagem_id == viagem_id).all()
+def eta_viagem(viagem_id: int, db: Session = Depends(get_db), _usuario=Depends(require_roles("admin", "barqueiro", "cliente", "varejista"))):
+    viagem = db.query(Viagem).filter(Viagem.id == viagem_id).first()
 
-    eta = calcular_eta(eventos)
+    if not viagem:
+        raise HTTPException(status_code=404, detail="Viagem não encontrada")
 
-    return {"eta_estimado_minutos": eta}
-
-@router.post("/viagem")
-def criar_viagem(nome: str):
-    db = SessionLocal()
-
-    nova = Viagem(nome=nome)
-
-    db.add(nova)
+    eta = calcular_eta_viagem(db, viagem)
     db.commit()
-
-    return {"id": nova.id}
+    return {"eta": eta.isoformat() if eta else None}

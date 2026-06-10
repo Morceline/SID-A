@@ -1,0 +1,448 @@
+.dashboard-shell {
+  min-height: 100vh;
+  background: var(--dashboard-bg);
+  color: var(--color-text);
+}
+
+.dashboard-shell * {
+  box-sizing: border-box;
+}
+
+
+.dashboard-content {
+  width: min(1280px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 36px;
+}
+
+.dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.dashboard-panel,
+.dashboard-section,
+.dashboard-list-row {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-md);
+}
+
+.dashboard-panel,
+.dashboard-section {
+  overflow: hidden;
+}
+
+.dashboard-panel__header,
+.dashboard-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+}
+
+.dashboard-panel__header {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dashboard-panel__title,
+.dashboard-section__title,
+.dashboard-list-row__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.dashboard-panel__title {
+  font-size: clamp(1.45rem, 2vw, 2rem);
+}
+
+.dashboard-section__title,
+.dashboard-list-row__title {
+  font-size: clamp(1.2rem, 1.7vw, 1.7rem);
+}
+
+.dashboard-count {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-badge-bg);
+  color: var(--color-badge-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.dashboard-panel__body,
+.dashboard-section__body {
+  padding: 22px;
+}
+
+.dashboard-empty-alert {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--color-success-border);
+  border-radius: 0 10px 10px 0;
+  color: var(--color-text-soft);
+}
+
+.alert-inline-success {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  border-radius: 0 10px 10px 0;
+}
+
+.dashboard-section__header-left,
+.dashboard-list-row__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-section__header-right,
+.dashboard-list-row__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+
+.dashboard-action-btn:hover {
+  background: var(--color-primary-hover);
+}
+
+.dashboard-action-btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dashboard-chevron-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+}
+
+.dashboard-chevron-btn:hover,
+.dashboard-icon-btn:hover {
+  background: var(--color-badge-bg);
+}
+
+.dashboard-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.dashboard-helper-text {
+  margin-bottom: 18px;
+  color: var(--color-text-muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.alert-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.alert-option-card {
+  min-height: 82px;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.alert-option-card__icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Cores dos icones do barqueiro (light) */
+.icon-desvio {
+  color: #f97316; /* laranja */
+}
+
+.icon-pausa {
+  color: #facc15; /* amarelo */
+}
+
+.icon-atraso {
+  color: #ef4444; /* vermelho */
+}
+
+.icon-outros {
+  color: #2563eb; /* azul */
+}
+
+/* Override para modo dark (melhor contraste/legibilidade) */
+.dark .icon-desvio,
+body[data-theme='dark'] .icon-desvio {
+  color: #fb923c;
+}
+
+.dark .icon-pausa,
+body[data-theme='dark'] .icon-pausa {
+  color: #fde047;
+}
+
+.dark .icon-atraso,
+body[data-theme='dark'] .icon-atraso {
+  color: #f87171;
+}
+
+.dark .icon-outros,
+body[data-theme='dark'] .icon-outros {
+  color: #60a5fa;
+}
+
+/* Alertas do Barqueiro: garantir leitura do texto em dark */
+.dark .alert-option-card__content span,
+body[data-theme='dark'] .alert-option-card__content span {
+  color: var(--color-text-soft);
+}
+
+.dark .alert-option-card__content strong,
+body[data-theme='dark'] .alert-option-card__content strong {
+  color: var(--color-text);
+}
+
+
+.alert-option-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alert-option-card__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.alert-option-card__text {
+  font-size: 0.98rem;
+  color: var(--color-text-soft);
+  line-height: 1.4;
+}
+
+.dashboard-list-row {
+  min-height: 86px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+
+.dashboard-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.dashboard-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dashboard-card__title {
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.dashboard-card__meta {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text-soft);
+  line-height: 1.45;
+}
+
+.dashboard-form {
+  display: grid;
+  gap: 16px;
+}
+
+.dashboard-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dashboard-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dashboard-alert-list {
+  display: grid;
+  gap: 12px;
+}
+
+.dashboard-map {
+  min-height: 320px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+}
+
+.dashboard-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dashboard-preview-link {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-badge-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  font-weight: 700;
+}
+
+.leaflet-map,
+.map-empty-state {
+  width: 100%;
+  height: 320px;
+}
+
+.map-empty-state {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-soft);
+  background: var(--color-surface-alt);
+}
+
+@media (max-width: 768px) {
+  
+}
+
+.alert-option-card:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .dashboard-content {
+    width: calc(100% - 16px);
+    padding-top: 16px;
+    padding-bottom: 24px;
+  }
+
+  .dashboard-stack {
+    gap: 16px;
+  }
+
+  .dashboard-panel__header,
+  .dashboard-section__header,
+  .dashboard-panel__body,
+  .dashboard-section__body,
+  .dashboard-list-row {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .dashboard-panel__title,
+  .dashboard-section__title,
+  .dashboard-list-row__title {
+    font-size: 1rem;
+    gap: 10px;
+  }
+
+  .dashboard-count {
+    min-width: 26px;
+    height: 26px;
+    font-size: 0.9rem;
+  }
+
+  .dashboard-action-btn__label {
+    display: none;
+  }
+
+  .alert-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-option-card {
+    min-height: 70px;
+    padding: 14px;
+  }
+
+  .alert-option-card__title {
+    font-size: 1rem;
+  }
+
+  .alert-option-card__text {
+    font-size: 0.92rem;
+  }
+
+  .dashboard-icon-btn svg {
+    font-size: 20px;
+  }
+}
