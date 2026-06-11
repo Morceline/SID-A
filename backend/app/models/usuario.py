@@ -18,7 +18,7 @@ class Usuario(Base):
     foto = Column(String, nullable=True)
 
     role = Column(String, default="usuarioBase", nullable=False)
-    embarcacao_id = Column(Integer, ForeignKey("embarcacoes.id"), nullable=True)
+    embarcacao_id = Column(Integer, ForeignKey("embarcacoes.id"), nullable=True, index=True)
 
     embarcacao = relationship("Embarcacao", back_populates="barqueiros")
     viagens = relationship("Viagem", back_populates="barqueiro", foreign_keys="Viagem.usuario_id")

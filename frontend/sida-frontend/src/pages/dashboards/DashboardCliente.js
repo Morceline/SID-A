@@ -12,10 +12,31 @@ const getCoords = (value) => {
 function DashboardCliente() {
   const [showEncomendas, setShowEncomendas] = useState(true);
   const [expandedId, setExpandedId] = useState(null);
+  const [mostrarDesvios, setMostrarDesvios] = useState({});
+  const [eventos, setEventos] = useState({});
   const [encomendas, setEncomendas] = useState([]);
   const [alertas, setAlertas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const loadEventos = async (viagemId) => {
+    if (eventos[viagemId]) return eventos[viagemId];
+    try {
+      const data = await getList(`/viagens/${viagemId}/eventos`);
+      setEventos((prev) => ({ ...prev, [viagemId]: data }));
+      return data;
+    } catch {
+      return [];
+    }
+  };
+
+  const toggleDesvios = async (encomenda) => {
+    const newState = !mostrarDesvios[encomenda.id];
+    setMostrarDesvios((prev) => ({ ...prev, [encomenda.id]: newState }));
+    if (newState && encomenda.viagem_id) {
+      loadEventos(encomenda.viagem_id);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -122,7 +143,22 @@ function DashboardCliente() {
 
                               {(origemCoords || destinoCoords) && (
                                 <div className="dashboard-map">
-                                  <Mapa origem={origemCoords} destino={destinoCoords} />
+                                  {encomenda.viagem_id && (
+                                    <button
+                                      type="button"
+                                      className="dashboard-action-btn"
+                                      style={{ marginBottom: "8px" }}
+                                      onClick={() => toggleDesvios(encomenda)}
+                                    >
+                                      {mostrarDesvios[encomenda.id] ? "Ocultar desvios" : "Mostrar desvios"}
+                                    </button>
+                                  )}
+                                  <Mapa
+                                    origem={origemCoords}
+                                    destino={destinoCoords}
+                                    eventos={eventos[encomenda.viagem_id] || []}
+                                    mostrarDesvios={mostrarDesvios[encomenda.id]}
+                                  />
                                 </div>
                               )}
                             </div>

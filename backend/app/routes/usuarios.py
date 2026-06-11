@@ -8,7 +8,7 @@ from app.models.embarcacao import Embarcacao
 from app.models.encomenda import Encomenda
 from app.models.usuario import Usuario
 from app.services.auth_service import registrar_usuario
-from app.services.deps import get_db, require_roles
+from app.services.deps import get_db, get_usuario_logado, require_roles
 from app.services.security import hash_senha
 from app.services.serializers import usuario_dict
 
@@ -34,6 +34,16 @@ class UsuarioUpdateAdmin(BaseModel):
     telefone: Optional[str] = None
     sexo: Optional[str] = None
     embarcacao_id: Optional[int] = None
+    encomenda_id: Optional[int] = None
+
+
+class UsuarioUpdate(BaseModel):
+    nome: Optional[str] = None
+    email: Optional[EmailStr] = None
+    cpf: Optional[str] = None
+    telefone: Optional[str] = None
+    sexo: Optional[str] = None
+    senha: Optional[str] = None
 
 
 class VinculoPayload(BaseModel):
@@ -43,6 +53,39 @@ class VinculoPayload(BaseModel):
     viagem_id: Optional[int] = None
     encomenda_id: Optional[int] = None
 
+
+# ---------- Rotas do usuário logado ----------
+
+@router.get("/me")
+def buscar_meu_perfil(
+    usuario_logado: Usuario = Depends(get_usuario_logado)
+):
+    return usuario_dict(usuario_logado)
+
+
+@router.put("/me")
+def atualizar_meu_perfil(
+    dados: UsuarioUpdate,
+    usuario_logado: Usuario = Depends(get_usuario_logado),
+    db: Session = Depends(get_db)
+):
+    if dados.nome is not None:
+        usuario_logado.nome = dados.nome
+    if dados.cpf is not None:
+        usuario_logado.cpf = dados.cpf
+    if dados.telefone is not None:
+        usuario_logado.telefone = dados.telefone
+    if dados.sexo is not None:
+        usuario_logado.sexo = dados.sexo
+    if dados.senha is not None and dados.senha:
+        usuario_logado.senha = hash_senha(dados.senha)
+
+    db.commit()
+
+    return {"status": "sucesso"}
+
+
+# ---------- Rotas de admin ----------
 
 @router.get("")
 def listar_usuarios(db: Session = Depends(get_db), _admin: Usuario = Depends(require_roles("admin"))):
@@ -81,6 +124,12 @@ def atualizar_usuario(
         if valor is not None:
             setattr(usuario, campo, valor)
 
+    if dados.encomenda_id is not None:
+        encomenda = db.query(Encomenda).filter(Encomenda.id == dados.encomenda_id).first()
+        if not encomenda:
+            raise HTTPException(status_code=404, detail="Encomenda não encontrada")
+        encomenda.cliente_id = usuario_id
+
     if dados.senha:
         usuario.senha = hash_senha(dados.senha)
 
@@ -96,8 +145,13 @@ def remover_usuario(usuario_id: int, db: Session = Depends(get_db), _admin: Usua
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuário não encontrado")
 
-    db.delete(usuario)
-    db.commit()
+    try:
+        db.delete(usuario)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Não foi possível remover usuário: este usuário tem registros vinculados")
+
     return {"status": "removido"}
 
 

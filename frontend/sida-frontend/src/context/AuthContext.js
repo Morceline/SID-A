@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
       api.defaults.headers.Authorization = `Bearer ${token}`;
 
       try {
-        const response = await api.get("/usuario/me");
+        const response = await api.get("/usuarios/me");
         const user = response.data || {};
         const role = normalizeRole(user.role || localStorage.getItem("role"));
         const nome = user.nome || localStorage.getItem("nome") || "";

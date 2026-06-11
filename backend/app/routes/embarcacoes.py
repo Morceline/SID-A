@@ -75,6 +75,11 @@ def remover_embarcacao(
     if not embarcacao:
         raise HTTPException(status_code=404, detail="Embarcação não encontrada")
 
-    db.delete(embarcacao)
-    db.commit()
+    try:
+        db.delete(embarcacao)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Não foi possível remover embarcação: esta embarcação tem registros vinculados")
+
     return {"status": "removida"}

@@ -98,3 +98,55 @@ def registrar_alerta_manual(
     db.commit()
     db.refresh(alerta)
     return alerta_dict(alerta)
+
+
+@router.delete("/{alerta_id}")
+def excluir_alerta(
+    alerta_id: int,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(require_roles("admin", "barqueiro")),
+):
+    alerta = db.query(Ocorrencia).filter(Ocorrencia.id == alerta_id).first()
+
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+
+    # Barqueiros só podem excluir alertas vinculados às suas viagens
+    if usuario.role == "barqueiro" and alerta.viagem_id:
+        viagem = db.query(Viagem).filter(Viagem.id == alerta.viagem_id).first()
+        if viagem and viagem.usuario_id != usuario.id:
+            raise HTTPException(status_code=403, detail="Não autorizado a excluir este alerta")
+
+    db.delete(alerta)
+    db.commit()
+    return {"msg": "Alerta excluído com sucesso"}
+
+
+@router.put("/{alerta_id}")
+def atualizar_alerta(
+    alerta_id: int,
+    dados: AlertaPayload,
+    db: Session = Depends(get_db),
+    usuario: Usuario = Depends(require_roles("admin", "barqueiro")),
+):
+    alerta = db.query(Ocorrencia).filter(Ocorrencia.id == alerta_id).first()
+
+    if not alerta:
+        raise HTTPException(status_code=404, detail="Alerta não encontrado")
+
+    # Barqueiros só podem editar alertas vinculados às suas viagens
+    if usuario.role == "barqueiro" and alerta.viagem_id:
+        viagem = db.query(Viagem).filter(Viagem.id == alerta.viagem_id).first()
+        if viagem and viagem.usuario_id != usuario.id:
+            raise HTTPException(status_code=403, detail="Não autorizado a editar este alerta")
+
+    if dados.tipo:
+        alerta.tipo = dados.tipo.lower()
+    if dados.mensagem:
+        alerta.mensagem = dados.mensagem
+    if dados.descricao:
+        alerta.descricao = dados.descricao
+
+    db.commit()
+    db.refresh(alerta)
+    return alerta_dict(alerta)

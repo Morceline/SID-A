@@ -1,5 +1,5 @@
 import React, { useContext, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
 import FormContainer from "../components/ui/FormContainer";
 import Input from "../components/ui/Input";
@@ -18,27 +18,78 @@ const backgrounds = {
 };
 
 function RecuperarSenha() {
+  const [etapa, setEtapa] = useState(1);
   const [email, setEmail] = useState("");
+  const [token, setToken] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const { settings } = useContext(ThemeContext);
+  const navigate = useNavigate();
 
-  const handleSubmit = async (event) => {
+  const handleGerarCodigo = async (event) => {
     event.preventDefault();
     setLoading(true);
     setMessage("");
     setError("");
 
     try {
-      await api.post("/auth/recuperar-senha", { email });
-      setMessage("Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.");
+      const response = await api.post("/auth/recuperar-senha", { email });
+
+      if (response.data.token) {
+        setToken(response.data.token);
+        setEtapa(2);
+        setMessage("Código gerado! Agora defina sua nova senha.");
+      } else {
+        setMessage("Se o e-mail estiver cadastrado, enviaremos as instruções.");
+      }
     } catch (requestError) {
       if (requestError.response?.status === 404 || requestError.response?.status === 405) {
-        setMessage("Solicitação registrada. O fluxo de recuperação será concluído quando o backend ativar este endpoint.");
+        setMessage("Solicitação registrada. Em produção, você receberá um email.");
       } else {
-        setError(requestError.response?.data?.detail || "Não foi possível solicitar a recuperação agora.");
+        setError(requestError.response?.data?.detail || "Não foi possível solicitar a recuperação.");
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRedefinir = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setMessage("");
+    setError("");
+
+    if (novaSenha !== confirmarSenha) {
+      setError("As senhas não conferem.");
+      setLoading(false);
+      return;
+    }
+
+    if (novaSenha.length < 4) {
+      setError("A senha deve ter pelo menos 4 caracteres.");
+      setLoading(false);
+      return;
+    }
+
+    // Usa o token que o backend retornou
+    const tokenEnviado = token || token;
+
+    try {
+      await api.post("/auth/redefinir-senha", {
+        email,
+        token: tokenEnviado,
+        nova_senha: novaSenha
+      });
+
+      setMessage("Senha redefinida com sucesso!");
+      setTimeout(() => {
+        navigate("/login");
+      }, 2000);
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || "Não foi possível redefinir a senha.");
     } finally {
       setLoading(false);
     }
@@ -46,27 +97,76 @@ function RecuperarSenha() {
 
   return (
     <FormContainer title="Recuperar senha" background={backgrounds[settings.background] || bgAmazonia}>
-      <form onSubmit={handleSubmit} className="auth-form">
-        {message && <p className="message message--success">{message}</p>}
-        {error && <p className="message message--error">{error}</p>}
+      {etapa === 1 ? (
+        <form onSubmit={handleGerarCodigo} className="auth-form">
+          {message && <p className="message message--success">{message}</p>}
+          {error && <p className="message message--error">{error}</p>}
 
-        <Input
-          label="E-mail"
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="seu@email.com"
-          required
-        />
+          <Input
+            label="E-mail"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="seu@email.com"
+            required
+          />
 
-        <Button type="submit" disabled={loading}>
-          {loading ? <Loader /> : "Enviar instruções"}
-        </Button>
+          <Button type="submit" disabled={loading}>
+            {loading ? <Loader /> : "Gerar código"}
+          </Button>
 
-        <p className="auth-footer">
-          Lembrou a senha? <Link to="/login">Voltar ao login</Link>
-        </p>
-      </form>
+          <p className="auth-footer">
+            Lembrou a senha? <Link to="/login">Voltar ao login</Link>
+          </p>
+        </form>
+      ) : (
+        <form onSubmit={handleRedefinir} className="auth-form">
+          {message && <p className="message message--success">{message}</p>}
+          {error && <p className="message message--error">{error}</p>}
+
+          <div className="message message--info">
+            Código de recuperação: <strong>{token}</strong>
+          </div>
+
+          <Input
+            label="Código"
+            type="text"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="Código de 6 dígitos"
+            maxLength={6}
+            required
+          />
+
+          <Input
+            label="Nova senha"
+            type="password"
+            value={novaSenha}
+            onChange={(event) => setNovaSenha(event.target.value)}
+            placeholder="Mínimo 4 caracteres"
+            required
+          />
+
+          <Input
+            label="Confirmar senha"
+            type="password"
+            value={confirmarSenha}
+            onChange={(event) => setConfirmarSenha(event.target.value)}
+            placeholder="Repita a senha"
+            required
+          />
+
+          <Button type="submit" disabled={loading}>
+            {loading ? <Loader /> : "Redefinir senha"}
+          </Button>
+
+          <p className="auth-footer">
+            <button type="button" className="link-button" onClick={() => { setEtapa(1); setMessage(""); }}>
+              Voltar
+            </button>
+          </p>
+        </form>
+      )}
     </FormContainer>
   );
 }

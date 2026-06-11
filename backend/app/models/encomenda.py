@@ -15,8 +15,8 @@ class Encomenda(Base):
     status = Column(String, default="aguardando_partida", nullable=False)
     eta = Column(DateTime, nullable=True)
 
-    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=True)
-    cliente_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=True, index=True)
+    cliente_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True, index=True)
 
     viagem = relationship("Viagem", back_populates="encomendas")
     cliente = relationship("Usuario", back_populates="encomendas", foreign_keys=[cliente_id])

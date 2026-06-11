@@ -10,7 +10,7 @@ class Evento(Base):
     __tablename__ = "eventos"
 
     id = Column(Integer, primary_key=True, index=True)
-    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=False)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=False, index=True)
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
     velocidade = Column(Float, nullable=True)

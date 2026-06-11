@@ -3,65 +3,138 @@ import React, { useEffect, useMemo, useState } from "react";
 
 import { FaAnchor, FaShip, FaUserPlus } from "react-icons/fa";
 import Header from "../components/layout/Header";
-import { errorMessage, postToFirstAvailable, getList } from "../services/sidaApi";
+import { endpoints, errorMessage, postToFirstAvailable, putToFirstAvailable, getList } from "../services/sidaApi";
 
 
-const registrySections = (usuarios) => {
-  const usuarioOptions = (Array.isArray(usuarios) ? usuarios : []).map((u) => {
-    const nome = (u.nome || "").trim();
-    const email = (u.email || "").trim();
+const buildUsuarioOptions = (usuarios) => {
+  return (Array.isArray(usuarios) ? usuarios : []).map((u) => {
+    const nome = u.nome ? u.nome.trim() : "";
+    const email = u.email ? u.email.trim() : "";
 
-    let label = nome;
-    if (!label && email) label = email;
-    if (label && email) label = `${label} (${email})`;
-    if (!label) label = `Usuário #${u.id}`;
+    let label = nome || email || `Usuário #${u.id}`;
+    if (nome && email) label = `${nome} (${email})`;
 
-    // select.value deve ser string
-    return {
-      value: String(u.id),
-      label,
-    };
+    return { value: String(u.id), label };
   });
+};
+
+const buildEmbarcacaoOptions = (embarcacoes) => {
+  return (Array.isArray(embarcacoes) ? embarcacoes : []).map((e) => ({
+    value: String(e.id),
+    label: e.nome || `Embarcação #${e.id}`,
+  }));
+};
+
+const buildEncomendaOptions = (encomendas) => {
+  return (Array.isArray(encomendas) ? encomendas : []).map((e) => ({
+    value: String(e.id),
+    label: e.descricao || `Encomenda #${e.id}`,
+  }));
+};
+
+const buildBarqueiroOptions = (usuarios) => {
+  return (Array.isArray(usuarios) ? usuarios : [])
+    .filter((u) => u.role === "barqueiro")
+    .map((u) => {
+      const nome = (u.nome || "").trim();
+      const label = nome || `Barqueiro #${u.id}`;
+      return { value: String(u.id), label };
+    });
+};
+
+const buildEncomendaComClienteOptions = (encomendas) => {
+  return (Array.isArray(encomendas) ? encomendas : []).map((e) => ({
+    value: String(e.id),
+    label: e.descricao || `Encomenda #${e.id}`,
+  }));
+};
+
+const buildViagemFields = (embarcacaoOptions, barqueiroOptions, encomendaOptions) => {
+  return [
+    { name: "origem", label: "Origem", type: "text", required: true },
+    { name: "destino", label: "Destino", type: "text", required: true },
+    { name: "data_partida", label: "Data de partida", type: "datetime-local", required: true },
+    { name: "barqueiro_id", label: "Barqueiro", type: "select", required: false, options: [{ value: "", label: "Nenhum" }, ...barqueiroOptions] },
+    { name: "embarcacao_id", label: "Embarcação", type: "select", required: false, options: [{ value: "", label: "Nenhuma" }, ...embarcacaoOptions] },
+    { name: "encomenda_ids", label: "Encomendas", type: "multiselect", required: false, options: encomendaOptions },
+    {
+      name: "status",
+      label: "Status",
+      type: "select",
+      options: [
+        { value: "programada", label: "Programada" },
+        { value: "em_andamento", label: "Em andamento" },
+        { value: "concluida", label: "Concluída" },
+      ],
+    },
+  ];
+};
+
+const buildUsuarioFields = (usuarioOptions, embarcacaoOptions, encomendaOptions) => {
+  const fields = [
+    {
+      name: "usuario_id",
+      label: "Usuário",
+      type: "select",
+      required: true,
+      options: usuarioOptions,
+    },
+    {
+      name: "role",
+      label: "Perfil",
+      type: "select",
+      required: true,
+      options: [
+        { value: "barqueiro", label: "Barqueiro" },
+        { value: "cliente", label: "Cliente" },
+        { value: "varejista", label: "Varejista" },
+        { value: "admin", label: "Administrador" },
+      ],
+    },
+  ];
+  return fields;
+};
+
+const getThirdField = (role, embarcacaoOptions, encomendaOptions) => {
+  if (role === "barqueiro") {
+    return {
+      name: "embarcacao_id",
+      label: "Embarcação",
+      type: "select",
+      required: false,
+      options: [{ value: "", label: "Nenhuma" }, ...embarcacaoOptions],
+    };
+  }
+  if (role === "cliente" || role === "varejista") {
+    return {
+      name: "encomenda_id",
+      label: "Encomenda",
+      type: "select",
+      required: false,
+      options: [{ value: "", label: "Nenhuma" }, ...encomendaOptions],
+    };
+  }
+  return null;
+};
+
+const registrySections = (usuarios, embarcacoes, encomendas) => {
+  const usuarioOptions = buildUsuarioOptions(usuarios);
+  const embarcacaoOptions = buildEmbarcacaoOptions(embarcacoes);
+  const encomendaOptions = buildEncomendaOptions(encomendas);
+  const barqueiroOptions = buildBarqueiroOptions(usuarios);
+  const encomendaComClienteOptions = buildEncomendaComClienteOptions(encomendas);
 
   return [
     {
       id: "usuarios",
       title: "Usuários",
       icon: FaUserPlus,
-      description: "Vincule perfis iniciais para usuários cadastrados (sem senha).",
-      submitLabel: "Salvar vínculo",
-      endpoints: ["/usuario/vinculos"],
-      fields: [
-        {
-          name: "tipo",
-          label: "Tipo de vínculo",
-          type: "select",
-          required: true,
-          options: [
-            { value: "barqueiro_embarcacao", label: "Barqueiro ↔ Embarcação" },
-            { value: "cliente_encomenda", label: "Cliente ↔ Encomenda" },
-          ],
-        },
-        {
-          name: "usuario_id",
-          label: "Usuário (nome/conta)",
-          type: "select",
-          required: true,
-          options: usuarioOptions,
-        },
-        {
-          name: "embarcacao_id",
-          label: "ID da embarcação",
-          type: "number",
-          required: false,
-        },
-        {
-          name: "encomenda_id",
-          label: "ID da encomenda",
-          type: "number",
-          required: false,
-        },
-      ],
+      description: "Atualize perfil e vincule embarcação ou encomenda.",
+      submitLabel: "Atualizar",
+      method: "PUT",
+      endpoint: "/usuarios",
+      fields: buildUsuarioFields(usuarioOptions, embarcacaoOptions, encomendaOptions),
+      thirdField: getThirdField(null, embarcacaoOptions, encomendaOptions),
     },
     {
       id: "encomenda",
@@ -69,9 +142,11 @@ const registrySections = (usuarios) => {
       icon: FaAnchor,
       description: "Registre encomendas para clientes.",
       submitLabel: "Criar encomenda",
-      endpoints: ["/encomendas"],
+      method: "POST",
+      endpoint: "/encomendas",
       fields: [
-        { name: "cliente_id", label: "ID do cliente", type: "number", required: true },
+        { name: "descricao", label: "Descrição", type: "text", required: true },
+        { name: "peso", label: "Peso (kg)", type: "number", required: true },
         { name: "origem", label: "Origem", type: "text", required: true },
         { name: "destino", label: "Destino", type: "text", required: true },
         { name: "status", label: "Status", type: "text", required: false },
@@ -83,7 +158,8 @@ const registrySections = (usuarios) => {
       icon: FaShip,
       description: "Cadastre embarcações disponíveis para viagens fluviais.",
       submitLabel: "Criar embarcação",
-      endpoints: ["/embarcacoes"],
+      method: "POST",
+      endpoint: "/embarcacoes",
       fields: [
         { name: "nome", label: "Nome", type: "text", required: true },
         { name: "tipo", label: "Tipo", type: "text", required: true },
@@ -106,45 +182,23 @@ const registrySections = (usuarios) => {
       icon: FaAnchor,
       description: "Registre origem, destino, datas e embarcação vinculada.",
       submitLabel: "Criar viagem",
-      endpoints: ["/viagens", "/eventos/viagem"],
-      fields: [
-        { name: "origem", label: "Origem", type: "text", required: true },
-        { name: "destino", label: "Destino", type: "text", required: true },
-        { name: "data_partida", label: "Data de partida", type: "datetime-local", required: true },
-        { name: "data_chegada", label: "Data de chegada", type: "datetime-local" },
-        { name: "embarcacao_id", label: "ID da embarcação", type: "number" },
-        {
-          name: "status",
-          label: "Status",
-          type: "select",
-          options: [
-            { value: "programada", label: "Programada" },
-            { value: "em_andamento", label: "Em andamento" },
-            { value: "concluida", label: "Concluída" },
-          ],
-        },
-      ],
+      method: "POST",
+      endpoint: "/viagens",
+      fields: buildViagemFields(embarcacaoOptions, barqueiroOptions, encomendaComClienteOptions),
     },
   ];
 };
 
 
-const initialValues = registrySections([]).reduce((acc, section) => {
-
-  acc[section.id] = {};
-  return acc;
-}, {});
-
 function CriarRegistro() {
   const [openSection, setOpenSection] = useState("usuarios");
 
   const [usuarios, setUsuarios] = useState([]);
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sections = useMemo(() => registrySections(usuarios), [usuarios]);
-
-  const [formData, setFormData] = useState(initialValues);
-
+  const [embarcacoes, setEmbarcacoes] = useState([]);
+  const [encomendas, setEncomendas] = useState([]);
+  const [selectedRole, setSelectedRole] = useState("");
+  const [sections, setSections] = useState([]);
+  const [formData, setFormData] = useState({});
 
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -155,27 +209,78 @@ function CriarRegistro() {
     [openSection, sections]
   );
 
-  // Carrega lista de usuários para facilitar o vínculo (card Usuários)
-  // Importante: carregar quando a tela abrir pode não disparar em alguns casos.
-  // Então fazemos "lazy load": se ainda não carregou, carregamos no mount.
-  useEffect(() => {
-    if (openSection !== "usuarios" && usuarios.length > 0) return;
+  // Computa options para selects
+  const embarcacaoOptions = useMemo(
+    () => buildEmbarcacaoOptions(embarcacoes),
+    [embarcacoes]
+  );
+  const encomendaOptions = useMemo(
+    () => buildEncomendaOptions(encomendas),
+    [encomendas]
+  );
+  const barqueiroOptions = useMemo(
+    () => buildBarqueiroOptions(usuarios),
+    [usuarios]
+  );
+  const encomendaComClienteOptions = useMemo(
+    () => buildEncomendaComClienteOptions(encomendas),
+    [encomendas]
+  );
 
-    const loadUsuarios = async () => {
+  // Mapa de encomendas por ID para buscar cliente_id
+  const encomendaMap = useMemo(() => {
+    const map = {};
+    (Array.isArray(encomendas) ? encomendas : []).forEach((e) => {
+      map[String(e.id)] = e;
+    });
+    return map;
+  }, [encomendas]);
+
+  // Computa o thirdField dinamicamente baseado no role selecionado
+  const thirdField = useMemo(
+    () => getThirdField(selectedRole, embarcacaoOptions, encomendaOptions),
+    [selectedRole, embarcacaoOptions, encomendaOptions]
+  );
+
+  // Carrega usuários, embarcações e encomendas
+  useEffect(() => {
+    const loadData = async () => {
       try {
-        const res = await getList("/usuario");
-        setUsuarios(Array.isArray(res) ? res : []);
+        const [resUsuarios, resEmbarcacoes, resEncomendas] = await Promise.all([
+          getList(endpoints.usuarios),
+          getList(endpoints.embarcacoes),
+          getList(endpoints.encomendas),
+        ]);
+        setUsuarios(Array.isArray(resUsuarios) ? resUsuarios : []);
+        setEmbarcacoes(Array.isArray(resEmbarcacoes) ? resEmbarcacoes : []);
+        setEncomendas(Array.isArray(resEncomendas) ? resEncomendas : []);
       } catch (e) {
+        console.error("Erro ao carregar dados:", e);
         setUsuarios([]);
+        setEmbarcacoes([]);
+        setEncomendas([]);
       }
     };
+    loadData();
+  }, []);
 
-    loadUsuarios();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openSection]);
-
-
-
+  // Atualiza sections quando usuarios/embarcacoes/encomendas mudam
+  useEffect(() => {
+    const newSections = registrySections(usuarios, embarcacoes, encomendas);
+    setSections(newSections);
+    // Inicializa formData com campos vazios para cada section
+    const initial = {};
+    newSections.forEach((s) => {
+      initial[s.id] = {};
+      s.fields.forEach((f) => {
+        initial[s.id][f.name] = f.type === "multiselect" ? [] : "";
+      });
+      if (s.thirdField) {
+        initial[s.id][s.thirdField.name] = "";
+      }
+    });
+    setFormData(initial);
+  }, [usuarios, embarcacoes, encomendas]);
 
 
   const handleChange = (sectionId, event) => {
@@ -188,6 +293,19 @@ function CriarRegistro() {
         [name]: value,
       },
     }));
+
+    // Atualiza o role selecionado e limpa o campo третьего quando o perfil mudar
+    if (sectionId === "usuarios" && name === "role") {
+      setSelectedRole(value);
+      setFormData((current) => ({
+        ...current,
+        usuarios: {
+          ...current.usuarios,
+          embarcacao_id: "",
+          encomenda_id: "",
+        },
+      }));
+    }
   };
 
   const handleSubmit = async (section, event) => {
@@ -198,7 +316,7 @@ function CriarRegistro() {
 
     const payload = { ...(formData[section.id] || {}) };
 
-    // Converte campos "number" para Number, já que inputs/select retornam strings
+    // Converte campos "number" para Number
     section.fields
       .filter((f) => f.type === "number")
       .forEach((f) => {
@@ -206,15 +324,46 @@ function CriarRegistro() {
         payload[f.name] = Number(payload[f.name]);
       });
 
-    // Converte também usuario_id, pois o select de vínculo é tratado como campo obrigatório (type select)
-    if (section.id === "usuarios" && payload.usuario_id !== undefined && payload.usuario_id !== "") {
-      payload.usuario_id = Number(payload.usuario_id);
-    }
-
     try {
-      await postToFirstAvailable(section.endpoints, payload);
+      if (section.method === "PUT" && section.id === "usuarios") {
+        // Extrai o ID do usuário e faz PUT /usuario/{id}
+        const usuarioId = payload.usuario_id;
+        delete payload.usuario_id;
+        // Remove campos vazios opcionais
+        if (payload.embarcacao_id === "") delete payload.embarcacao_id;
+        if (payload.encomenda_id === "") delete payload.encomenda_id;
+        await putToFirstAvailable([`${section.endpoint}/${usuarioId}`], payload);
+      } else if (section.id === "viagens") {
+        // O cliente ja esta vinculado a encomenda, entao automaticamente fica atrelado a viagem
+        // Converte encomenda_ids de array de strings para array de números
+        if (payload.encomenda_ids && Array.isArray(payload.encomenda_ids)) {
+          payload.encomenda_ids = payload.encomenda_ids.map(Number).filter((id) => !isNaN(id));
+        } else {
+          delete payload.encomenda_ids;
+        }
+        if (payload.embarcacao_id === "") delete payload.embarcacao_id;
+        if (payload.barqueiro_id === "") delete payload.barqueiro_id;
+        await postToFirstAvailable([section.endpoint], payload);
+      } else {
+        await postToFirstAvailable([section.endpoint], payload);
+      }
       setStatus(`${section.title} salvo com sucesso.`);
-      setFormData((current) => ({ ...current, [section.id]: {} }));
+      setFormData((current) => {
+        const updated = { ...current };
+        updated[section.id] = {};
+        section.fields.forEach((f) => {
+          updated[section.id][f.name] = f.type === "multiselect" ? [] : "";
+        });
+        // Limpa também o thirdField se existir
+        if (section.id === "usuarios") {
+          updated[section.id].embarcacao_id = "";
+          updated[section.id].encomenda_id = "";
+        }
+        return updated;
+      });
+      if (section.id === "usuarios") {
+        setSelectedRole("");
+      }
     } catch (requestError) {
       setError(errorMessage(requestError, `Não foi possível salvar ${section.title.toLowerCase()}.`));
     } finally {
@@ -288,6 +437,29 @@ function CriarRegistro() {
                                     </option>
                                   ))}
                                 </select>
+                              ) : field.type === "multiselect" ? (
+                                <select
+                                  className="select-base"
+                                  name={field.name}
+                                  multiple
+                                  value={formData[section.id]?.[field.name] || []}
+                                  onChange={(event) => {
+                                    const options = Array.from(event.target.selectedOptions).map((o) => o.value);
+                                    setFormData((current) => ({
+                                      ...current,
+                                      [section.id]: {
+                                        ...current[section.id],
+                                        [field.name]: options,
+                                      },
+                                    }));
+                                  }}
+                                >
+                                  {field.options?.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
                               ) : (
                                 <input
                                   className="input-base"
@@ -300,6 +472,25 @@ function CriarRegistro() {
                               )}
                             </label>
                           ))}
+                          {section.id === "usuarios" && selectedRole && thirdField && (
+                            <label key={thirdField.name} className="field-group">
+                              <span className="field-label">{thirdField.label}</span>
+                              <select
+                                className="select-base"
+                                name={thirdField.name}
+                                value={formData["usuarios"]?.[thirdField.name] || ""}
+                                onChange={(event) => handleChange("usuarios", event)}
+                                required={thirdField.required}
+                              >
+                                <option value="">Nenhuma</option>
+                                {thirdField.options?.map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
                         </div>
 
                         <div className="dashboard-form-actions">

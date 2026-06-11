@@ -9,7 +9,7 @@ def detectar_atraso(eventos):
     ultimo = eventos[-1]
     anterior = eventos[-2]
 
-    tempo = (ultimo.timestamp - anterior.timestamp).total_seconds()
+    tempo = (ultimo.capturado_em - anterior.capturado_em).total_seconds()
 
     if tempo > 600:  # 10 minutos
         return "atraso"
@@ -41,7 +41,7 @@ def calcular_eta(eventos, destino):
     p1 = eventos[-2]
     p2 = eventos[-1]
 
-    tempo = (p2.timestamp - p1.timestamp).total_seconds()
+    tempo = (p2.capturado_em - p1.capturado_em).total_seconds()
 
     dist = distancia(p1, p2)
 

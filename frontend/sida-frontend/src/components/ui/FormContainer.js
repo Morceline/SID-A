@@ -15,11 +15,11 @@ export default function FormContainer({
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        padding: "20px",
+        padding: "clamp(12px, 4vw, 20px)",
         position: "relative"
       }}
     >
-      
+
       {/* Overlay escuro */}
       <div
         style={{
@@ -36,18 +36,19 @@ export default function FormContainer({
           position: "relative",
           zIndex: 2,
           width: "100%",
-          maxWidth: "430px"
+          maxWidth: "clamp(300px, 90vw, 430px)"
         }}
       >
 
-        <div style={{ textAlign: "center", marginBottom: "28px" }}>
-          
+        <div style={{ textAlign: "center", marginBottom: "clamp(18px, 5vw, 28px)" }}>
+
           <h1
             style={{
               color: "white",
-              fontSize: "54px",
+              fontSize: "clamp(32px, 10vw, 54px)",
               fontWeight: "800",
-              marginBottom: "10px"
+              marginBottom: "clamp(6px, 2vw, 10px)",
+              letterSpacing: "0.02em"
             }}
           >
             SID-A
@@ -55,9 +56,9 @@ export default function FormContainer({
 
           <div
             style={{
-              width: "90px",
+              width: "clamp(60px, 15vw, 90px)",
               height: "4px",
-              margin: "0 auto 16px",
+              margin: "0 auto clamp(10px, 3vw, 16px)",
               borderRadius: "999px",
               background: "white"
             }}
@@ -66,14 +67,15 @@ export default function FormContainer({
           <h2
             style={{
               color: "white",
-              fontWeight: "500"
+              fontWeight: "500",
+              fontSize: "clamp(1.25rem, 4vw, 1.5rem)"
             }}
           >
             {title}
           </h2>
 
           {subtitle && (
-            <p style={{ color: "#ddd" }}>
+            <p style={{ color: "#ddd", fontSize: "clamp(0.875rem, 2.5vw, 1rem)" }}>
               {subtitle}
             </p>
           )}
@@ -84,7 +86,7 @@ export default function FormContainer({
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: "18px"
+            gap: "clamp(14px, 4vw, 18px)"
           }}
         >
           {children}

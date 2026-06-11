@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.models.embarcacao import Embarcacao
 from app.models.encomenda import Encomenda
 from app.models.evento import Evento
 from app.models.usuario import Usuario
@@ -31,6 +32,7 @@ class ViagemPayload(BaseModel):
     origem_lon: Optional[float] = None
     destino_lat: Optional[float] = None
     destino_lon: Optional[float] = None
+    encomenda_ids: Optional[list[int]] = None
 
 
 class ViagemUpdate(BaseModel):
@@ -92,9 +94,41 @@ def criar_viagem(dados: ViagemPayload, db: Session = Depends(get_db), _admin: Us
     if not payload["data_partida"]:
         payload["data_partida"] = datetime.utcnow()
 
+    # Calcula data_chegada baseada na data_partida e duracao_prevista_minutos
+    if not payload.get("data_chegada") and payload.get("data_partida"):
+        duracao = payload.get("duracao_prevista_minutos", 720)
+        payload["data_chegada"] = payload["data_partida"] + timedelta(minutes=duracao)
+
+    # Extrai encomenda_ids antes de criar a viagem
+    encomenda_ids = payload.pop("encomenda_ids", None)
+
+    # Valida capacidade de peso se houver embarcação e encomendas
+    if payload.get("embarcacao_id") and encomenda_ids:
+        embarcacao = db.query(Embarcacao).filter(Embarcacao.id == payload["embarcacao_id"]).first()
+        if embarcacao:
+            peso_total = 0
+            for enc_id in encomenda_ids:
+                encomenda = db.query(Encomenda).filter(Encomenda.id == enc_id).first()
+                if encomenda:
+                    peso_total += encomenda.peso or 0
+            if peso_total > embarcacao.capacidade:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Peso total das encomendas ({peso_total} kg) excede a capacidade da embarcação ({embarcacao.capacidade} kg)"
+                )
+
     viagem = Viagem(**payload)
     aplicar_eta_inicial(viagem)
     db.add(viagem)
+    db.flush()  # Para obter o ID da viagem antes de vincular encomendas
+
+    # Vincula encomendas à viagem
+    if encomenda_ids:
+        for enc_id in encomenda_ids:
+            encomenda = db.query(Encomenda).filter(Encomenda.id == enc_id).first()
+            if encomenda:
+                encomenda.viagem_id = viagem.id
+
     db.commit()
     db.refresh(viagem)
     return viagem_dict(viagem)

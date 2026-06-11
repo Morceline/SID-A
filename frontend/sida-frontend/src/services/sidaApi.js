@@ -1,9 +1,19 @@
 import api from "./api";
 
 const toArray = (data) => {
+  // Ja é array direto
   if (Array.isArray(data)) return data;
+
+  // formatos comuns (axios/fetch)
   if (Array.isArray(data?.items)) return data.items;
   if (Array.isArray(data?.data)) return data.data;
+
+  // formatos específicos que podem existir no backend
+  if (Array.isArray(data?.usuarios)) return data.usuarios;
+
+  // alguns backends retornam algo como { data: { usuarios: [...] } }
+  if (Array.isArray(data?.data?.usuarios)) return data.data.usuarios;
+
   return [];
 };
 

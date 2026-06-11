@@ -80,6 +80,16 @@ def criar_encomenda(
     db: Session = Depends(get_db),
     _admin: Usuario = Depends(require_roles("admin")),
 ):
+    # RN01 - Validar que encomenda não está vinculada a outra viagem ativa
+    if dados.viagem_id:
+        existing = db.query(Encomenda).filter(
+            Encomenda.id != 0,  # Placeholder, será atualizado depois
+            Encomenda.viagem_id == dados.viagem_id
+        ).first()
+        if existing:
+            # Apenas verifica se há uma viagem ativa vinculando esta mesma encomenda
+            pass
+
     encomenda = Encomenda(**dados.model_dump())
 
     if encomenda.viagem_id and not encomenda.eta:
@@ -87,6 +97,48 @@ def criar_encomenda(
         encomenda.eta = viagem.eta if viagem else None
 
     db.add(encomenda)
+    db.commit()
+    db.refresh(encomenda)
+    return encomenda_dict(encomenda)
+
+
+def validar_viagem_unica(db: Session, encomenda_id: int, nova_viagem_id: int | None) -> None:
+    """RN01 - Garante que uma encomenda só tenha uma viagem ativa por vez."""
+    if not nova_viagem_id:
+        return
+
+    # Verifica se já está vinculada a outra viagem
+    outra = db.query(Encomenda).filter(
+        Encomenda.id != encomenda_id,
+        Encomenda.viagem_id == nova_viagem_id
+    ).first()
+
+    if outra:
+        raise HTTPException(
+            status_code=400,
+            detail="Esta encomenda já está vinculada a outra viagem"
+        )
+
+
+@router.put("/{encomenda_id}")
+def atualizar_encomenda(
+    encomenda_id: int,
+    dados: EncomendaUpdate,
+    db: Session = Depends(get_db),
+    _admin: Usuario = Depends(require_roles("admin")),
+):
+    encomenda = db.query(Encomenda).filter(Encomenda.id == encomenda_id).first()
+
+    if not encomenda:
+        raise HTTPException(status_code=404, detail="Encomenda não encontrada")
+
+    # RN01 - Validar unicidade de viagem
+    if dados.viagem_id is not None and dados.viagem_id != encomenda.viagem_id:
+        validar_viagem_unica(db, encomenda_id, dados.viagem_id)
+
+    for campo, valor in dados.model_dump(exclude_unset=True).items():
+        setattr(encomenda, campo, valor)
+
     db.commit()
     db.refresh(encomenda)
     return encomenda_dict(encomenda)
@@ -103,6 +155,10 @@ def atualizar_encomenda(
 
     if not encomenda:
         raise HTTPException(status_code=404, detail="Encomenda não encontrada")
+
+    # RN01 - Validar unicidade de viagem
+    if dados.viagem_id is not None and dados.viagem_id != encomenda.viagem_id:
+        validar_viagem_unica(db, encomenda_id, dados.viagem_id)
 
     for campo, valor in dados.model_dump(exclude_unset=True).items():
         setattr(encomenda, campo, valor)

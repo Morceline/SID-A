@@ -1,6 +1,6 @@
-import React, { useContext, useState } from "react";
-import { FaApple, FaGoogle, FaMicrosoft } from "react-icons/fa";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useContext, useEffect, useState } from "react";
+import { FaApple, FaGoogle, FaMicrosoft, FaEnvelope } from "react-icons/fa";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Button from "../components/ui/Button";
 import FormContainer from "../components/ui/FormContainer";
 import Input from "../components/ui/Input";
@@ -24,9 +24,38 @@ function Login() {
   const [erro, setErro] = useState("");
   const [info, setInfo] = useState("");
   const [loading, setLoading] = useState(false);
+  const [magicLinkSent, setMagicLinkSent] = useState(false);
+  const [modoMagic, setModoMagic] = useState(false);
   const { login } = useContext(AuthContext);
   const { settings } = useContext(ThemeContext);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Verifica se veio um token pela URL (magic link)
+  useEffect(() => {
+    const token = searchParams.get("token");
+    if (token) {
+      verificarMagicLink(token);
+    }
+  }, [searchParams]);
+
+  const verificarMagicLink = async (token) => {
+    setLoading(true);
+    try {
+      const response = await api.post("/auth/verificar-magic-link", null, {
+        params: { token }
+      });
+
+      if (response.data.token) {
+        login(response.data);
+        navigate("/dashboard", { replace: true });
+      }
+    } catch (error) {
+      setErro(error.response?.data?.detail || "Link expirado ou inválido.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleChange = (event) => {
     setDados((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -58,67 +87,141 @@ function Login() {
     }
   };
 
+  const handleMagicLink = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setErro("");
+    setInfo("");
+
+    try {
+      const response = await api.post("/auth/magic-link", {
+        email: dados.email
+      });
+
+      if (response.data.debug_link) {
+        // Em desenvolvimento, mostra o link
+        setMagicLinkSent(true);
+        setInfo(`Link enviado! Clique no link recebido por email.`);
+        // Armazena o link para desenvolvimento
+        window.__debug_magic_link = response.data.debug_link;
+        console.log("Magic Link:", response.data.debug_link);
+      } else {
+        setMagicLinkSent(true);
+        setInfo(`Link enviado para ${dados.email}. Verifique sua caixa de entrada.`);
+      }
+    } catch (error) {
+      setErro(error.response?.data?.detail || "Não foi possível enviar o link.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSocialLogin = (provider) => {
     setErro("");
-    setInfo(`Entrada com ${provider} ainda não está conectada ao backend.`);
+    setInfo(`Login com ${provider} será integrado em breve! Por ahora, use email + senha.`);
+  };
+
+  const toggleModo = () => {
+    setModoMagic(!modoMagic);
+    setErro("");
+    setInfo("");
+    setMagicLinkSent(false);
   };
 
   return (
     <FormContainer title="Acessar conta" background={backgrounds[settings.background] || bgAmazonia}>
-      <form onSubmit={handleLogin} className="auth-form">
-        {erro && <p className="message message--error">{erro}</p>}
-        {info && <p className="message">{info}</p>}
+      {modoMagic && magicLinkSent ? (
+        <div className="auth-form">
+          {info && <p className="message message--success">{info}</p>}
+          {erro && <p className="message message--error">{erro}</p>}
 
-        <Input
-          label="E-mail"
-          name="email"
-          type="email"
-          placeholder="seu@email.com"
-          value={dados.email}
-          onChange={handleChange}
-          required
-        />
+          <div className="message message--info">
+            <p>Enviamos um link de acesso para <strong>{dados.email}</strong></p>
+            <p style={{ fontSize: "0.85em", marginTop: "8px" }}>
+              Clique no link para entrar automaticamente.
+            </p>
+            {window.__debug_magic_link && (
+              <div style={{ marginTop: "12px", padding: "8px", background: "rgba(0,0,0,0.2)", borderRadius: "4px" }}>
+                <p style={{ fontSize: "0.75em" }}>Link para teste:</p>
+                <a href={window.__debug_magic_link} style={{ fontSize: "0.8em", wordBreak: "break-all" }}>
+                  {window.__debug_magic_link}
+                </a>
+              </div>
+            )}
+          </div>
 
-        <Input
-          label="Senha"
-          name="senha"
-          type="password"
-          placeholder="••••••••"
-          value={dados.senha}
-          onChange={handleChange}
-          required
-        />
-
-        <div className="auth-link-row">
-          <Link to="/recuperar-senha">Esqueceu a senha?</Link>
-        </div>
-
-        <Button type="submit" disabled={loading}>
-          {loading ? <Loader /> : "Entrar"}
-        </Button>
-
-        <div className="auth-divider">
-          <span />
-          <strong>Ou entre com</strong>
-          <span />
-        </div>
-
-        <div className="auth-social-grid" aria-label="Entrar com provedor social">
-          <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Google")} title="Entrar com Google">
-            <FaGoogle />
-          </button>
-          <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Apple")} title="Entrar com Apple">
-            <FaApple />
-          </button>
-          <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Microsoft")} title="Entrar com Microsoft">
-            <FaMicrosoft />
+          <button type="button" className="link-button" onClick={toggleModo}>
+            Voltar ao login normal
           </button>
         </div>
+      ) : (
+        <form onSubmit={modoMagic ? handleMagicLink : handleLogin} className="auth-form">
+          {erro && <p className="message message--error">{erro}</p>}
+          {info && <p className="message">{info}</p>}
 
-        <p className="auth-footer">
-          Não tem uma conta? <Link to="/cadastro">Cadastre-se</Link>
-        </p>
-      </form>
+          <Input
+            label="E-mail"
+            name="email"
+            type="email"
+            placeholder="seu@email.com"
+            value={dados.email}
+            onChange={handleChange}
+            required
+          />
+
+          {!modoMagic && (
+            <Input
+              label="Senha"
+              name="senha"
+              type="password"
+              placeholder="••••••••"
+              value={dados.senha}
+              onChange={handleChange}
+              required
+            />
+          )}
+
+          {!modoMagic && (
+            <div className="auth-link-row">
+              <Link to="/recuperar-senha">Esqueceu a senha?</Link>
+            </div>
+          )}
+
+          <Button type="submit" disabled={loading}>
+            {loading ? <Loader /> : modoMagic ? "Enviar link de acesso" : "Entrar"}
+          </Button>
+
+          {!modoMagic && (
+            <>
+              <div className="auth-divider">
+                <span />
+                <strong>Ou entre com</strong>
+                <span />
+              </div>
+
+              <div className="auth-social-grid" aria-label="Entrar com provedor social">
+                <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Google")} title="Entrar com Google">
+                  <FaGoogle />
+                </button>
+                <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Apple")} title="Entrar com Apple">
+                  <FaApple />
+                </button>
+                <button type="button" className="auth-social-btn" onClick={() => handleSocialLogin("Microsoft")} title="Entrar com Microsoft">
+                  <FaMicrosoft />
+                </button>
+              </div>
+            </>
+          )}
+
+          <button type="button" className="link-button" onClick={toggleModo}>
+            {modoMagic ? "Usar senha" : "Receber link por email"}
+          </button>
+
+          <p className="auth-footer">
+            Não tem uma conta? <Link to="/cadastro">Cadastre-se</Link>
+          </p>
+        </form>
+      )}
     </FormContainer>
   );
 }

@@ -4,8 +4,18 @@
 
 body {
   margin: 0;
+  -webkit-overflow-scrolling: touch;
 }
 
 code {
   font-family: 'Fira Code', 'Source Code Pro', Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+/* Melhorias de responsividade */
+@media (hover: none) and (pointer: coarse) {
+  /* Dispositivos touch sem hover */
+  button:active,
+  a:active {
+    opacity: 0.85;
+  }
 }

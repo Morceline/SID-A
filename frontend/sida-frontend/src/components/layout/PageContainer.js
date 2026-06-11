@@ -34,7 +34,7 @@ function PageContainer({
         background: useBackground
           ? `url(${backgrounds[background]}) center/cover`
           : "var(--color-bg)",
-        padding: "30px",
+        padding: "clamp(12px, 4vw, 30px)",
         transition: "background 0.3s ease, color 0.3s ease"
       }}
     >

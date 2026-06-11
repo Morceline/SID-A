@@ -217,6 +217,12 @@ ol {
   color: #b42318;
 }
 
+.message--info {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.1);
+  color: #1d4ed8;
+}
+
 .auth-form {
   width: 100%;
   display: flex;
@@ -235,6 +241,13 @@ ol {
   color: #ffffff;
   font-weight: 800;
   text-decoration: underline;
+}
+
+.link-button {
+  color: #ffffff;
+  font-weight: 800;
+  text-decoration: underline;
+  font-size: inherit;
 }
 
 .auth-footer {
@@ -353,6 +366,11 @@ ol {
   color: var(--color-text);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+select.select-base[multiple] {
+  padding: 6px 10px;
+  min-height: 48px;
 }
 
 .input-base::placeholder,
@@ -535,5 +553,62 @@ ol {
   .btn-secondary,
   .btn-ghost {
     width: 100%;
+  }
+
+  .glass-section {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .page-title {
+    font-size: clamp(1.5rem, 5vw, 1.8rem);
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-actions {
+    position: static;
+    justify-content: center;
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    min-height: 56px;
+    padding: 8px 10px;
+  }
+
+  .app-header__brand {
+    font-size: 1.1rem;
+  }
+
+  .app-header__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .page-shell {
+    padding: 16px 10px;
+  }
+
+  .page-card {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  .auth-footer {
+    font-size: 0.875rem;
+  }
+
+  .auth-social-btn {
+    width: 44px;
+    height: 44px;
   }
 }

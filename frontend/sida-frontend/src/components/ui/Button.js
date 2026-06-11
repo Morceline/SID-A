@@ -4,21 +4,21 @@ export default function Button({
   children,
   disabled,
   style,
-  className, 
+  className,
   ...props
 }) {
   return (
     <button
       disabled={disabled}
       {...props}
-      className={className} 
+      className={className}
       style={{
         width: "100%",
-        padding: "14px",
+        padding: "clamp(12px, 3.5vw, 14px)",
         border: "none",
-        borderRadius: "10px",
+        borderRadius: "clamp(8px, 2.5vw, 10px)",
         fontWeight: "700",
-        fontSize: "16px",
+        fontSize: "clamp(0.9375rem, 3vw, 16px)",
         cursor: disabled ? "not-allowed" : "pointer",
         color: "white",
         background:

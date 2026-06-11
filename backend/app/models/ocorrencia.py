@@ -10,7 +10,7 @@ class Ocorrencia(Base):
     __tablename__ = "ocorrencias"
 
     id = Column(Integer, primary_key=True, index=True)
-    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=True)
+    viagem_id = Column(Integer, ForeignKey("viagens.id"), nullable=True, index=True)
     tipo = Column(String, nullable=False)
     mensagem = Column(String, nullable=False)
     descricao = Column(String, nullable=True)
