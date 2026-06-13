@@ -1,12 +1,22 @@
 import React, { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
+// Página de “esqueci minha senha”.
+// Tem 2 etapas: solicitar código e depois redefinir com token.
+
+// Componentes reutilizáveis de UI
 import Button from "../components/ui/Button";
 import FormContainer from "../components/ui/FormContainer";
 import Input from "../components/ui/Input";
 import Loader from "../components/ui/Loader";
+
+// Contexto do tema (usa settings.background para escolher o background)
 import { ThemeContext } from "../context/ThemeContext";
+
+// Cliente Axios centralizado (com interceptor de token quando aplicável)
 import api from "../services/api";
 
+// Imagens de background do tema
 import bgAmazonia from "../assets/backgrounds/bg-amazonia.png";
 import bgFloresta from "../assets/backgrounds/bg-floresta.png";
 import bgOceano from "../assets/backgrounds/bg-oceano.png";
@@ -17,17 +27,38 @@ const backgrounds = {
   oceano: bgOceano,
 };
 
+/**
+ * Página Recuperar Senha
+ *
+ * Implementa 2 etapas:
+ * 1) Solicitar recuperação (POST /auth/recuperar-senha)
+ *    - Recebe um token (para dev) ou orienta via mensagem
+ * 2) Redefinir senha (POST /auth/redefinir-senha)
+ *    - Valida senha/confirmar e envia email + token + nova_senha
+ *
+ * Observação:
+ * - Em produção, o token deve chegar via email; no código front, o token fica em state.
+ */
 function RecuperarSenha() {
+  // etapa=1: formulário para solicitar código
+  // etapa=2: formulário para redefinir senha usando token
   const [etapa, setEtapa] = useState(1);
+
+  // Dados usados nas duas etapas
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
+
+  // Estados de UI/feedback
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  // Tema e navegação
   const { settings } = useContext(ThemeContext);
   const navigate = useNavigate();
+
 
   const handleGerarCodigo = async (event) => {
     event.preventDefault();

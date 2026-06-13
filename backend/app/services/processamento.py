@@ -1,8 +1,14 @@
 from app.database.connection import SessionLocal
+
+# Aqui fica a “ponte” entre receber dados (eventos/posições)
+# e rodar as regras de análise (detecção de atraso/desvio) pra gerar alertas.
 from app.models.evento import Evento
 from app.services.analise import detectar_atraso, detectar_desvio
 
 def salvar_evento(data):
+    # Salva o evento e roda as regras de análise (atraso/desvio) para gerar alertas.
+    # Ideia: toda posição/evento vira “insumo” pra detectar comportamento fora do esperado.
+
     db = SessionLocal()
     try:
         #Criar o objeto conforme seu modelo

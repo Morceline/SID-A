@@ -1,11 +1,25 @@
 import React, { useContext } from "react";
-import { ThemeContext } from "../context/ThemeContext";
 import PageContainer from "../components/layout/PageContainer";
 import Header from "../components/layout/Header";
 
+// Página estática de Privacidade/LGPD.
+// Faz só ajustes visuais via ThemeContext (dark/light).
+// Sem chamadas de API.
+
+// Contexto de tema (light/dark) para ajustar cores do conteúdo
+import { ThemeContext } from "../context/ThemeContext";
+
+/**
+ * Página Privacidade
+ *
+ * Conteúdo informativo sobre segurança da informação e diretrizes LGPD.
+ * O layout utiliza estilos inline (apenas para manter o comportamento atual),
+ * mas a lógica é simples: lê settings.theme para ajustar paleta no dark/light.
+ */
 function Privacidade() {
   const { settings } = useContext(ThemeContext);
   const isDark = settings.theme === "dark";
+
 
   const sectionStyle = {
     background: isDark ? "rgba(20, 22, 26, 0.65)" : "rgba(255, 255, 255, 0.65)",

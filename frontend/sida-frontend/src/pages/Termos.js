@@ -1,11 +1,25 @@
 import React, { useContext } from "react";
-import { ThemeContext } from "../context/ThemeContext";
 import PageContainer from "../components/layout/PageContainer";
 import Header from "../components/layout/Header";
 
+// Página estática de Termos de Uso.
+// Usa ThemeContext pra ajustar o estilo (dark/light).
+// Não tem request pra API; é só render de conteúdo.
+
+// Contexto de tema (light/dark) usado para ajustar cores do conteúdo
+import { ThemeContext } from "../context/ThemeContext";
+
+/**
+ * Página Termos de Uso
+ *
+ * Observação:
+ * - Esta página usa estilos inline para manter o layout atual.
+ * - O objetivo aqui é apenas documentar o propósito e a lógica (dark/light).
+ */
 function Termos() {
   const { settings } = useContext(ThemeContext);
   const isDark = settings.theme === "dark";
+
 
   const sectionStyle = {
     background: isDark ? "rgba(20, 22, 26, 0.65)" : "rgba(255, 255, 255, 0.65)",

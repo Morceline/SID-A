@@ -10,14 +10,8 @@ L.Icon.Default.mergeOptions({
 });
 
 // Ícones personalizados
-const iconeNormal = new L.Icon({
-  iconUrl: require("leaflet/dist/images/marker-icon.png"),
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-});
-
 const iconeDesvio = new L.Icon({
+
   iconUrl: require("leaflet/dist/images/marker-icon.png"),
   iconSize: [25, 41],
   iconAnchor: [12, 41],
@@ -25,14 +19,8 @@ const iconeDesvio = new L.Icon({
   className: "marker-desvio",
 });
 
-const iconeAtual = new L.Icon({
-  iconUrl: require("leaflet/dist/images/marker-icon.png"),
-  iconSize: [30, 50],
-  iconAnchor: [15, 50],
-  popupAnchor: [1, -45],
-});
-
 // Funções de distância Haversine
+
 function toRadians(deg) {
   return (deg * Math.PI) / 180;
 }

@@ -3,8 +3,18 @@ from app.models.usuario import Usuario
 from app.services.security import hash_senha, verificar_senha
 from app.services.token import criar_token
 
+
+# Service de autenticação/cadastro.
+# É aqui que a lógica faz: criar usuário (hash na senha) e autenticar (verifica senha + gera JWT).
+
 def registrar_usuario(db, dados):
+
+    # Cria um usuário novo se o email ainda não existir.
+    # Senha é hasheada antes de salvar.
+    
     usuario_existente = db.query(Usuario).filter(Usuario.email == dados.email).first()
+
+    # Se já existe, retorna None (a rota decide como responder).
 
     if usuario_existente:
         return None

@@ -1,8 +1,11 @@
+/* Tokens padrão (fonte, cores, sombras e raios) para o tema claro */
 :root,
 .light {
   --font-family-base: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 
+  /* Paleta base */
   --color-bg: #f4faf7;
+
   --color-surface: rgba(255, 255, 255, 0.96);
   --color-surface-alt: #f8fbfa;
   --color-surface-glass: rgba(255, 255, 255, 0.22);
@@ -45,9 +48,11 @@
   --radius-xl: 24px;
 }
 
+/* Variações do tema escuro: mantém a mesma estrutura de tokens */
 .dark,
 body[data-theme='dark'] {
   --color-bg: #081120;
+
   --color-surface: rgba(15, 23, 42, 0.90);
   --color-surface-alt: rgba(30, 41, 59, 0.88);
   --color-surface-glass: rgba(15, 23, 42, 0.48);

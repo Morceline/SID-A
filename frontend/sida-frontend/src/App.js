@@ -3,6 +3,10 @@ import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-d
 import { AuthProvider } from "./context/AuthContext";
 import PrivateRoute from "./routes/PrivateRoute";
 
+// Este arquivo controla as rotas do app (login/cadastro/dashboard etc.).
+// As páginas protegidas passam por PrivateRoute, que checa auth/roles.
+
+
 import Cadastro from "./pages/Cadastro";
 import Configuracoes from "./pages/Configuracoes";
 import CriarRegistro from "./pages/CriarRegistro";

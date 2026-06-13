@@ -1,14 +1,25 @@
 import React, { useContext, useEffect, useState } from "react";
-import { FaApple, FaGoogle, FaMicrosoft, FaEnvelope } from "react-icons/fa";
+import { FaApple, FaGoogle, FaMicrosoft } from "react-icons/fa";
+
+// Página de autenticação do usuário.
+// Suporta login por senha e por magic-link (token na URL).
+
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+
+// Componentes reutilizáveis de UI
 import Button from "../components/ui/Button";
 import FormContainer from "../components/ui/FormContainer";
 import Input from "../components/ui/Input";
 import Loader from "../components/ui/Loader";
+
+// Contextos do app (autenticação e tema)
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
+
+// Cliente HTTP centralizado (baseURL + interceptor de token)
 import api from "../services/api";
 
+// Imagens de background (tema de fundo configurável)
 import bgAmazonia from "../assets/backgrounds/bg-amazonia.png";
 import bgFloresta from "../assets/backgrounds/bg-floresta.png";
 import bgOceano from "../assets/backgrounds/bg-oceano.png";
@@ -19,7 +30,25 @@ const backgrounds = {
   oceano: bgOceano,
 };
 
+/**
+ * Página Login
+ *
+ * Implementa 2 fluxos (mesma tela, alternável):
+ * - Login por senha: POST /auth/login
+ * - Login por magic-link (token na URL -> troca por JWT):
+ *   - Enviar link: POST /auth/magic-link
+ *   - Verificar/trocar: POST /auth/verificar-magic-link?token=...
+ *
+ * Observações:
+ * - Para desenvolvimento, o backend pode retornar debug_link e o frontend
+ *   armazena em window.__debug_magic_link para exibir o link.
+ */
 function Login() {
+  // Tela de login com 2 modos:
+  // 1) login por senha
+  // 2) login por magic-link (token na URL trocado por JWT)
+
+
   const [dados, setDados] = useState({ email: "", senha: "" });
   const [erro, setErro] = useState("");
   const [info, setInfo] = useState("");
@@ -30,14 +59,6 @@ function Login() {
   const { settings } = useContext(ThemeContext);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  // Verifica se veio um token pela URL (magic link)
-  useEffect(() => {
-    const token = searchParams.get("token");
-    if (token) {
-      verificarMagicLink(token);
-    }
-  }, [searchParams]);
 
   const verificarMagicLink = async (token) => {
     setLoading(true);
@@ -57,7 +78,16 @@ function Login() {
     }
   };
 
+  useEffect(() => {
+    const token = searchParams.get("token");
+    if (token) {
+      verificarMagicLink(token);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
   const handleChange = (event) => {
+
     setDados((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
 

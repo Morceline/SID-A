@@ -1,5 +1,9 @@
 import React, { useContext } from "react";
 import { FaCog, FaHome, FaInfoCircle, FaQuestionCircle, FaSignOutAlt, FaUser } from "react-icons/fa";
+
+// Cabeçalho/topbar do app (menu + logout).
+// Monta os links a partir de navItems e marca o ativo pelo path atual.
+
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../context/AuthContext";
 

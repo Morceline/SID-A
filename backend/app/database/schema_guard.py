@@ -2,6 +2,10 @@ from sqlalchemy import text
 
 
 def ensure_development_schema(engine):
+    # “Guarda” de schema pra desenvolvimento.
+    # Em vez de quebrar quando uma coluna nova aparece, tenta ajustar o banco
+    # com ALTER TABLE ... IF NOT EXISTS.
+    
     statements = [
         "ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS embarcacao_id INTEGER REFERENCES embarcacoes(id)",
         "ALTER TABLE usuarios ALTER COLUMN role SET DEFAULT 'usuarioBase'",

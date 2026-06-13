@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-
-
 import { FaAnchor, FaShip, FaUserPlus } from "react-icons/fa";
 import Header from "../components/layout/Header";
 import { endpoints, errorMessage, postToFirstAvailable, putToFirstAvailable, getList } from "../services/sidaApi";
-
 
 const buildUsuarioOptions = (usuarios) => {
   return (Array.isArray(usuarios) ? usuarios : []).map((u) => {
@@ -50,13 +47,16 @@ const buildEncomendaComClienteOptions = (encomendas) => {
 };
 
 const buildViagemFields = (embarcacaoOptions, barqueiroOptions, encomendaOptions) => {
+  // Campos do formulário de criação de viagem
   return [
     { name: "origem", label: "Origem", type: "text", required: true },
     { name: "destino", label: "Destino", type: "text", required: true },
     { name: "data_partida", label: "Data de partida", type: "datetime-local", required: true },
-    { name: "barqueiro_id", label: "Barqueiro", type: "select", required: false, options: [{ value: "", label: "Nenhum" }, ...barqueiroOptions] },
-    { name: "embarcacao_id", label: "Embarcação", type: "select", required: false, options: [{ value: "", label: "Nenhuma" }, ...embarcacaoOptions] },
-    { name: "encomenda_ids", label: "Encomendas", type: "multiselect", required: false, options: encomendaOptions },
+      { name: "barqueiro_id", label: "Barqueiro", type: "select", required: false, options: [{ value: "", label: "Nenhum" }, ...barqueiroOptions] },
+      { name: "embarcacao_id", label: "Embarcação", type: "select", required: false, options: [{ value: "", label: "Nenhuma" }, ...embarcacaoOptions] },
+      { name: "encomenda_ids", label: "Encomendas", type: "multiselect", required: false, options: encomendaOptions },
+
+
     {
       name: "status",
       label: "Status",
@@ -70,10 +70,11 @@ const buildViagemFields = (embarcacaoOptions, barqueiroOptions, encomendaOptions
   ];
 };
 
-const buildUsuarioFields = (usuarioOptions, embarcacaoOptions, encomendaOptions) => {
+const buildUsuarioFields = (usuarioOptions) => {
   const fields = [
     {
       name: "usuario_id",
+
       label: "Usuário",
       type: "select",
       required: true,
@@ -121,8 +122,9 @@ const registrySections = (usuarios, embarcacoes, encomendas) => {
   const usuarioOptions = buildUsuarioOptions(usuarios);
   const embarcacaoOptions = buildEmbarcacaoOptions(embarcacoes);
   const encomendaOptions = buildEncomendaOptions(encomendas);
-  const barqueiroOptions = buildBarqueiroOptions(usuarios);
-  const encomendaComClienteOptions = buildEncomendaComClienteOptions(encomendas);
+  // const barqueiroOptions = buildBarqueiroOptions(usuarios);
+  // const encomendaComClienteOptions = buildEncomendaComClienteOptions(encomendas);
+
 
   return [
     {
@@ -133,9 +135,10 @@ const registrySections = (usuarios, embarcacoes, encomendas) => {
       submitLabel: "Atualizar",
       method: "PUT",
       endpoint: "/usuarios",
-      fields: buildUsuarioFields(usuarioOptions, embarcacaoOptions, encomendaOptions),
+      fields: buildUsuarioFields(usuarioOptions),
       thirdField: getThirdField(null, embarcacaoOptions, encomendaOptions),
     },
+
     {
       id: "encomenda",
       title: "Encomenda",
@@ -184,7 +187,7 @@ const registrySections = (usuarios, embarcacoes, encomendas) => {
       submitLabel: "Criar viagem",
       method: "POST",
       endpoint: "/viagens",
-      fields: buildViagemFields(embarcacaoOptions, barqueiroOptions, encomendaComClienteOptions),
+      fields: buildViagemFields(embarcacaoOptions, buildBarqueiroOptions(usuarios), buildEncomendaComClienteOptions(encomendas)),
     },
   ];
 };
@@ -218,23 +221,12 @@ function CriarRegistro() {
     () => buildEncomendaOptions(encomendas),
     [encomendas]
   );
-  const barqueiroOptions = useMemo(
-    () => buildBarqueiroOptions(usuarios),
-    [usuarios]
-  );
-  const encomendaComClienteOptions = useMemo(
-    () => buildEncomendaComClienteOptions(encomendas),
-    [encomendas]
-  );
+  // const barqueiroOptions = useMemo(
+  //   () => buildBarqueiroOptions(usuarios),
+  //   [usuarios]
+  // );
 
-  // Mapa de encomendas por ID para buscar cliente_id
-  const encomendaMap = useMemo(() => {
-    const map = {};
-    (Array.isArray(encomendas) ? encomendas : []).forEach((e) => {
-      map[String(e.id)] = e;
-    });
-    return map;
-  }, [encomendas]);
+
 
   // Computa o thirdField dinamicamente baseado no role selecionado
   const thirdField = useMemo(

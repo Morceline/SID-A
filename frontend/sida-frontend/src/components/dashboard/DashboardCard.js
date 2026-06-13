@@ -1,6 +1,6 @@
 // cards/listagens
 import { useContext } from "react";
-import { ThemeContext } from "../../context/ThemeContext"; // Ajuste o caminho se necessário
+import { ThemeContext } from "../../context/ThemeContext"; 
 
 function DashboardCard({ children, title, style }) {
   const { settings } = useContext(ThemeContext);

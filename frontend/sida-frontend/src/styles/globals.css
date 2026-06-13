@@ -1,21 +1,27 @@
+/* Reset básico + box model consistente */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* Garante altura mínima para telas/roots */
 html,
 body,
 #root {
   min-height: 100%;
 }
 
+/* Transições suaves ao alternar tema */
 html,
 body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+
+/* Tipografia base + tokens de cor (tema claro/escuro) */
 body {
+
   font-family: var(--font-family-base);
   background: var(--color-bg);
   color: var(--color-text);
@@ -23,6 +29,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Dark: mantém variáveis e só reforça contraste */
 body[data-theme='dark'] {
   background: var(--color-bg);
   color: var(--color-text);
@@ -56,9 +63,11 @@ ol {
   list-style: none;
 }
 
+/* Camada principal: fundo com gradientes + cor do tema */
 .app-shell {
   min-height: 100vh;
   background:
+
     radial-gradient(circle at top right, rgba(61, 119, 120, 0.12), transparent 22%),
     radial-gradient(circle at bottom left, rgba(47, 107, 87, 0.10), transparent 24%),
     var(--color-bg);
