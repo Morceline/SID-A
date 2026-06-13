@@ -1,0 +1,91 @@
+/* Tokens padrão (fonte, cores, sombras e raios) para o tema claro */
+:root,
+.light {
+  --font-family-base: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+  /* Paleta base */
+  --color-bg: #f4faf7;
+
+  --color-surface: rgba(255, 255, 255, 0.96);
+  --color-surface-alt: #f8fbfa;
+  --color-surface-glass: rgba(255, 255, 255, 0.22);
+  --color-border: #dbe6e2;
+  --color-border-strong: #cfdad6;
+  --color-border-glass: rgba(255, 255, 255, 0.32);
+
+  --color-text: #263246;
+  --color-text-soft: #526173;
+  --color-text-muted: #7b8897;
+  --color-placeholder: #8c99a6;
+
+  --color-input-bg: rgba(255, 255, 255, 0.92);
+  --color-primary: #2f6b57;
+  --color-primary-hover: #285b4a;
+  --color-secondary: #3d7778;
+
+  --color-badge-bg: #eef3f1;
+  --color-badge-text: #587067;
+
+  --color-success-bg: #eefaf2;
+  --color-success-border: #19c65a;
+  --color-success-text: #15914a;
+
+  --page-background: linear-gradient(180deg, #f8fcfa 0%, #f3faf7 100%);
+  --image-overlay: linear-gradient(135deg, rgba(10, 27, 31, 0.36), rgba(47, 103, 101, 0.18));
+
+  --dashboard-bg: radial-gradient(circle at top, rgba(102, 146, 142, 0.10), transparent 28%),
+    linear-gradient(180deg, #f8fcfa 0%, #f3faf7 100%);
+  --dashboard-topbar: linear-gradient(90deg, #2f6765 0%, #3d7778 100%);
+  --dashboard-topbar-text: #ffffff;
+
+  --shadow-sm: 0 6px 16px rgba(67, 114, 105, 0.08);
+  --shadow-md: 0 10px 28px rgba(67, 114, 105, 0.12);
+  --shadow-lg: 0 18px 42px rgba(67, 114, 105, 0.16);
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+}
+
+/* Variações do tema escuro: mantém a mesma estrutura de tokens */
+.dark,
+body[data-theme='dark'] {
+  --color-bg: #081120;
+
+  --color-surface: rgba(15, 23, 42, 0.90);
+  --color-surface-alt: rgba(30, 41, 59, 0.88);
+  --color-surface-glass: rgba(15, 23, 42, 0.48);
+  --color-border: rgba(148, 163, 184, 0.18);
+  --color-border-strong: rgba(148, 163, 184, 0.28);
+  --color-border-glass: rgba(255, 255, 255, 0.16);
+
+  --color-text: #ebf1f8;
+  --color-text-soft: #c3d0dc;
+  --color-text-muted: #99a8b8;
+  --color-placeholder: #8ba0b6;
+
+  --color-input-bg: rgba(15, 23, 42, 0.72);
+  --color-primary: #2d7a60;
+  --color-primary-hover: #24654f;
+  --color-secondary: #2d5f62;
+
+  --color-badge-bg: rgba(255, 255, 255, 0.08);
+  --color-badge-text: #dce9e4;
+
+  --color-success-bg: rgba(25, 198, 90, 0.12);
+  --color-success-border: #19c65a;
+  --color-success-text: #64e29b;
+
+  --page-background: linear-gradient(180deg, #081120 0%, #0d1622 100%);
+  --image-overlay: linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.56));
+
+  --dashboard-bg: radial-gradient(circle at top, rgba(89, 149, 144, 0.12), transparent 30%),
+    linear-gradient(180deg, #081120 0%, #0d1622 100%);
+  --dashboard-topbar: linear-gradient(90deg, #224a49 0%, #2d5f62 100%);
+  --dashboard-topbar-text: #eff8f7;
+
+  --shadow-sm: 0 6px 16px rgba(2, 6, 23, 0.18);
+  --shadow-md: 0 10px 28px rgba(2, 6, 23, 0.32);
+  --shadow-lg: 0 18px 42px rgba(2, 6, 23, 0.40);
+}

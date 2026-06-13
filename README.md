@@ -46,7 +46,7 @@ Pequenos varejistas não possuem visibilidade sobre o transporte de mercadorias,
 - Backend: Python (FastAPI)
 - Frontend: React (PWA)
 - Banco: PostgreSQL
-- Mapas: Leaflet (a definir )
+- Mapas: Leaflet 
 
 ## ⚙️ Configuração do Ambiente
 
