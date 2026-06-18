@@ -5,7 +5,17 @@ import Mapa from "../../components/mapa/Mapa";
 import { endpoints, errorMessage, getList } from "../../services/sidaApi";
 
 const getCoords = (value) => {
+  // Aceita [lat, lon], {lat, lon} ou string "lat,lon".
   if (Array.isArray(value) && value.length === 2) return value.map(Number);
+  if (value && typeof value === "object" && value.lat != null && value.lon != null) {
+    const lat = Number(value.lat);
+    const lon = Number(value.lon);
+    return Number.isFinite(lat) && Number.isFinite(lon) ? [lat, lon] : null;
+  }
+  if (typeof value === "string") {
+    const parts = value.split(",").map((p) => Number(p.trim()));
+    if (parts.length === 2 && parts.every((n) => Number.isFinite(n))) return parts;
+  }
   return null;
 };
 
@@ -22,7 +32,14 @@ function DashboardCliente() {
   const loadEventos = async (viagemId) => {
     if (eventos[viagemId]) return eventos[viagemId];
     try {
-      const data = await getList(`/viagens/${viagemId}/eventos`);
+      // Backend usa /historico para retornar eventos de telemetria.
+      // Mantemos fallback para caso exista /eventos em alguma versão.
+      let data;
+      try {
+        data = await getList(`/viagens/${viagemId}/eventos`);
+      } catch (e) {
+        data = await getList(`/viagens/${viagemId}/historico`);
+      }
       setEventos((prev) => ({ ...prev, [viagemId]: data }));
       return data;
     } catch {

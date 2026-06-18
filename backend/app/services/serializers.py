@@ -3,6 +3,24 @@ def iso(value):
 
 
 def usuario_dict(usuario):
+    # embarcacao_ids (N:N) para barqueiro
+    embarcacao_ids = None
+    try:
+        if hasattr(usuario, "barqueiro_embarcacoes") and usuario.barqueiro_embarcacoes is not None:
+            embarcacao_ids = [v.embarcacao_id for v in usuario.barqueiro_embarcacoes]
+    except Exception:
+        embarcacao_ids = None
+
+    # encomenda_ids para cliente/varejista (1:N via Encomenda.cliente_id)
+    # Observação: a relação "encomendas" existe em models/usuario.py
+    # e deve estar carregada quando o ORM fizer join/eager.
+    encomenda_ids = None
+    try:
+        if hasattr(usuario, "encomendas") and usuario.encomendas is not None:
+            encomenda_ids = [e.id for e in usuario.encomendas]
+    except Exception:
+        encomenda_ids = None
+
     return {
         "id": usuario.id,
         "nome": usuario.nome,
@@ -12,7 +30,11 @@ def usuario_dict(usuario):
         "telefone": usuario.telefone,
         "sexo": usuario.sexo,
         "embarcacao_id": usuario.embarcacao_id,
+        "embarcacao_ids": None,
+
+        "encomenda_ids": encomenda_ids,
     }
+
 
 
 def embarcacao_dict(embarcacao):

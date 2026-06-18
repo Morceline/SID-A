@@ -33,8 +33,15 @@ class UsuarioUpdateAdmin(BaseModel):
     cpf: Optional[str] = None
     telefone: Optional[str] = None
     sexo: Optional[str] = None
+
+    # Compatibilidade (schema legado)
     embarcacao_id: Optional[int] = None
     encomenda_id: Optional[int] = None
+
+    # Novos campos para permitir vínculos múltiplos
+    embarcacao_ids: Optional[list[int]] = None
+    encomenda_ids: Optional[list[int]] = None
+
 
 
 class UsuarioUpdate(BaseModel):
@@ -124,11 +131,39 @@ def atualizar_usuario(
         if valor is not None:
             setattr(usuario, campo, valor)
 
-    if dados.encomenda_id is not None:
+    # Vincular embarcações para barqueiro NÃO é mais permitido aqui.
+    # A regra nova é: a disponibilidade/vínculo ocorre no ato de criar a viagem (via viagem.embarcacao_id).
+    # Mantemos compatibilidade de schema: se vier embarcacao_ids/embarcacao_id, ignoramos.
+
+    # (intencionalmente vazio)
+
+
+
+    # Vincular múltiplas encomendas (cliente/varejista): exclusividade por encomenda
+    if getattr(dados, "encomenda_ids", None) is not None:
+        encomenda_ids = [int(x) for x in (dados.encomenda_ids or [])]
+
+        # Remove vínculo das encomendas que estavam com este usuário, mas não estão na lista
+        db.query(Encomenda).filter(
+            Encomenda.cliente_id == usuario_id,
+            ~Encomenda.id.in_(encomenda_ids) if len(encomenda_ids) > 0 else True,
+        ).update({Encomenda.cliente_id: None}, synchronize_session=False)
+
+        # Aplica vínculo nas selecionadas
+        if encomenda_ids:
+            encomendas = db.query(Encomenda).filter(Encomenda.id.in_(encomenda_ids)).all()
+            if len(encomendas) != len(encomenda_ids):
+                raise HTTPException(status_code=404, detail="Uma ou mais encomendas não foram encontradas")
+            for encomenda in encomendas:
+                encomenda.cliente_id = usuario_id
+
+    # Compatibilidade: singular
+    elif dados.encomenda_id is not None:
         encomenda = db.query(Encomenda).filter(Encomenda.id == dados.encomenda_id).first()
         if not encomenda:
             raise HTTPException(status_code=404, detail="Encomenda não encontrada")
         encomenda.cliente_id = usuario_id
+
 
     if dados.senha:
         usuario.senha = hash_senha(dados.senha)

@@ -12,6 +12,8 @@ from app.schemas.usuario import UsuarioCreate, UsuarioLogin
 from app.services.auth_service import registrar_usuario, autenticar_usuario
 from app.services.security import hash_senha
 from app.services.token import criar_token
+from app.services.email_service import send_email
+
 
 router = APIRouter()
 
@@ -103,12 +105,24 @@ def solicitar_recuperacao_senha(dados: RecuperarSenhaPayload, db: Session = Depe
         "expira": datetime.utcnow() + timedelta(minutes=30),
     }
 
-    # Em produção, aqui enviaria o token por email
-    # Por enquanto, retornamos o token (apenas para desenvolvimento)
+    # Envia o token por e-mail (não expõe no response)
+    try:
+        subject = "Recuperação de senha"
+        body = (
+            "Olá!\n\n"
+            "Use o código abaixo para redefinir sua senha:\n"
+            f"{token}\n\n"
+            "Se você não solicitou, ignore este e-mail." 
+        )
+        send_email(dados.email, subject, body)
+    except Exception:
+        # Mantém resposta genérica para não revelar info e evitar quebra do fluxo.
+        pass
+
     return {
         "msg": "Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.",
-        "token": token,  # Remover em produção
     }
+
 
 
 @router.post("/redefinir-senha")

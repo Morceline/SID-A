@@ -56,8 +56,19 @@ def listar_encomendas(
     db: Session = Depends(get_db),
     usuario: Usuario = Depends(require_roles("admin", "barqueiro", "cliente", "varejista")),
 ):
+    # Regra: encomendas sem vínculo de viagem devem aparecer como "pendente"
+    # até serem vinculadas em uma viagem.
+    db.query(Encomenda).filter(Encomenda.viagem_id.is_(None), Encomenda.status != "pendente").update(
+        {Encomenda.status: "pendente"},
+        synchronize_session=False,
+    )
+    db.commit()
+
     mostrar_peso = normalize_role(usuario.role) != "cliente"
-    return [encomenda_dict(item, mostrar_peso=mostrar_peso) for item in encomendas_por_usuario(db, usuario).order_by(Encomenda.id).all()]
+    return [
+        encomenda_dict(item, mostrar_peso=mostrar_peso)
+        for item in encomendas_por_usuario(db, usuario).order_by(Encomenda.id).all()
+    ]
 
 
 @router.get("/minhas")
@@ -90,7 +101,11 @@ def criar_encomenda(
             # Apenas verifica se há uma viagem ativa vinculando esta mesma encomenda
             pass
 
-    encomenda = Encomenda(**dados.model_dump())
+    # Status da encomenda inicia sempre no padrão do sistema ao criar.
+    # Ignora qualquer status recebido do payload.
+    payload = dados.model_dump()
+    payload["status"] = "aguardando_partida"
+    encomenda = Encomenda(**payload)
 
     if encomenda.viagem_id and not encomenda.eta:
         viagem = db.query(Viagem).filter(Viagem.id == encomenda.viagem_id).first()
@@ -136,7 +151,13 @@ def atualizar_encomenda(
     if dados.viagem_id is not None and dados.viagem_id != encomenda.viagem_id:
         validar_viagem_unica(db, encomenda_id, dados.viagem_id)
 
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    update_dict = dados.model_dump(exclude_unset=True)
+
+    # Proibir cancelamento de encomenda
+    if update_dict.get("status") == "cancelada":
+        raise HTTPException(status_code=400, detail="Cancelamento de encomenda não permitido")
+
+    for campo, valor in update_dict.items():
         setattr(encomenda, campo, valor)
 
     db.commit()

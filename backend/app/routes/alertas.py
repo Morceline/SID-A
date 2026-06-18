@@ -8,6 +8,7 @@ from app.models.encomenda import Encomenda
 from app.models.ocorrencia import Ocorrencia
 from app.models.usuario import Usuario
 from app.models.viagem import Viagem
+from app.models.barqueiro_embarcacao import BarqueiroEmbarcacao
 from app.services.deps import get_db, is_admin, normalize_role, require_roles
 from app.services.eta import calcular_eta_viagem
 from app.services.serializers import alerta_dict
@@ -32,11 +33,23 @@ def alertas_por_usuario(db: Session, usuario: Usuario):
     role = normalize_role(usuario.role)
 
     if role == "barqueiro":
-        query = db.query(Ocorrencia).join(Viagem, Viagem.id == Ocorrencia.viagem_id).filter(Viagem.usuario_id == usuario.id)
-        if usuario.embarcacao_id:
-            query = query.union(
-                db.query(Ocorrencia).join(Viagem, Viagem.id == Ocorrencia.viagem_id).filter(Viagem.embarcacao_id == usuario.embarcacao_id)
-            )
+        # Regras:
+        # - Viagens onde o barqueiro está como usuario_id (1-para-1)
+        # - Viagens onde a embarcação da viagem pertence a qualquer embarcação vinculada ao barqueiro (N:N)
+        base = db.query(Ocorrencia).join(Viagem, Viagem.id == Ocorrencia.viagem_id)
+
+        query = base.filter(Viagem.usuario_id == usuario.id)
+
+        # N:N via barqueiro_embarcacoes
+        embarcacoes_ids = (
+            db.query(BarqueiroEmbarcacao.embarcacao_id)
+            .filter(BarqueiroEmbarcacao.barqueiro_id == usuario.id)
+            .all()
+        )
+        ids = [row[0] for row in embarcacoes_ids if row and row[0] is not None]
+        if ids:
+            query = query.union(base.filter(Viagem.embarcacao_id.in_(ids)))
+
         return query
 
     if role in {"cliente", "varejista"}:

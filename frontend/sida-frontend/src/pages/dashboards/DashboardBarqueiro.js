@@ -305,10 +305,14 @@ function DashboardBarqueiro() {
                                 {viagem.status && <StatusBadge status={viagem.status} />}
                               </div>
                               <div className="dashboard-card__meta">
-                                <span>Partida: {viagem.data_partida || "pendente"}</span>
-                                <span>Chegada: {viagem.data_chegada || "pendente"}</span>
-                                <span>Tipo de carga: {viagem.tipo_carga || "não informado"}</span>
-                                <span>Peso total: {viagem.peso_total || "não informado"}</span>
+                                <span>
+                                  Partida: {viagem.data_partida ? new Date(viagem.data_partida).toLocaleString() : "pendente"}
+                                </span>
+                                <span>
+                                  Chegada: {viagem.data_chegada ? new Date(viagem.data_chegada).toLocaleString() : "pendente"}
+                                </span>
+                                <span>Tipo de carga: {viagem.tipo_carga || viagem.carga_tipo || "não informado"}</span>
+                                <span>Peso total: {viagem.peso_total ?? viagem.peso_total_kg ?? "não informado"}</span>
                               </div>
                               {(origemCoords || destinoCoords) && (
                                 <div className="dashboard-map">

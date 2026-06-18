@@ -15,3 +15,11 @@ class Embarcacao(Base):
 
     viagens = relationship("Viagem", back_populates="embarcacao", cascade="all, delete-orphan")
     barqueiros = relationship("Usuario", back_populates="embarcacao")
+
+    # N:N com barqueiros via tabela `barqueiro_embarcacoes`
+    barqueiros_embarcacao = relationship(
+        "BarqueiroEmbarcacao",
+        back_populates="embarcacao",
+        cascade="all, delete-orphan",
+    )
+

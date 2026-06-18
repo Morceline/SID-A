@@ -69,13 +69,9 @@ function RecuperarSenha() {
     try {
       const response = await api.post("/auth/recuperar-senha", { email });
 
-      if (response.data.token) {
-        setToken(response.data.token);
-        setEtapa(2);
-        setMessage("Código gerado! Agora defina sua nova senha.");
-      } else {
-        setMessage("Se o e-mail estiver cadastrado, enviaremos as instruções.");
-      }
+      setEtapa(2);
+      setMessage("Se o e-mail estiver cadastrado, enviaremos as instruções. Verifique seu e-mail.");
+
     } catch (requestError) {
       if (requestError.response?.status === 404 || requestError.response?.status === 405) {
         setMessage("Solicitação registrada. Em produção, você receberá um email.");
@@ -105,8 +101,7 @@ function RecuperarSenha() {
       return;
     }
 
-    // Usa o token que o backend retornou
-    const tokenEnviado = token || token;
+    const tokenEnviado = token;
 
     try {
       await api.post("/auth/redefinir-senha", {
@@ -155,9 +150,7 @@ function RecuperarSenha() {
           {message && <p className="message message--success">{message}</p>}
           {error && <p className="message message--error">{error}</p>}
 
-          <div className="message message--info">
-            Código de recuperação: <strong>{token}</strong>
-          </div>
+
 
           <Input
             label="Código"

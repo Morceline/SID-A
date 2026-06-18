@@ -59,12 +59,12 @@ def viagem_query_por_usuario(db: Session, usuario: Usuario):
     role = normalize_role(usuario.role)
 
     if role == "barqueiro":
-        query = db.query(Viagem).filter(Viagem.usuario_id == usuario.id)
-        if usuario.embarcacao_id:
-            query = query.union(db.query(Viagem).filter(Viagem.embarcacao_id == usuario.embarcacao_id))
-        return query
+        # Regra nova: não limitar barqueiro a embarcação via tabela N:N.
+        # O barqueiro só enxerga viagens onde ele (usuario_id) foi vinculado.
+        return db.query(Viagem).filter(Viagem.usuario_id == usuario.id)
 
     if role in {"cliente", "varejista"}:
+
         return db.query(Viagem).join(Encomenda, Encomenda.viagem_id == Viagem.id).filter(Encomenda.cliente_id == usuario.id)
 
     return db.query(Viagem).filter(False)
@@ -117,21 +117,45 @@ def criar_viagem(dados: ViagemPayload, db: Session = Depends(get_db), _admin: Us
                     detail=f"Peso total das encomendas ({peso_total} kg) excede a capacidade da embarcação ({embarcacao.capacidade} kg)"
                 )
 
+    # REGRA ADM - Vincular encomenda a outra viagem só se ela NÃO estiver como "concluida" e NÃO estiver "em transito".
+    # Se a encomenda já estiver em uma viagem, permite re-vincular para outra viagem quando ainda não chegou ao destino final
+    # (no sistema: destino final é representado por `status == 'concluida'`).
+    if encomenda_ids:
+        bloqueadas = (
+            db.query(Encomenda)
+            .filter(Encomenda.id.in_(encomenda_ids))
+            .filter(Encomenda.status.in_({"concluida", "em_transito", "em transito"}))
+            .all()
+        )
+        if bloqueadas:
+            bloqueados_ids = [e.id for e in bloqueadas]
+            raise HTTPException(
+                status_code=400,
+                detail=f"Não é possível vincular encomendas com status concluída/em transito. IDs bloqueados: {bloqueados_ids}",
+            )
+
     viagem = Viagem(**payload)
+
+    # Regra: ao criar a viagem e vincular encomendas, o status das encomendas
+    # deve passar a corresponder ao status da viagem.
+
     aplicar_eta_inicial(viagem)
     db.add(viagem)
     db.flush()  # Para obter o ID da viagem antes de vincular encomendas
 
-    # Vincula encomendas à viagem
+    # Vincula encomendas à viagem e sincroniza o status da encomenda com o status da viagem
     if encomenda_ids:
         for enc_id in encomenda_ids:
             encomenda = db.query(Encomenda).filter(Encomenda.id == enc_id).first()
             if encomenda:
                 encomenda.viagem_id = viagem.id
+                encomenda.status = viagem.status
+
 
     db.commit()
     db.refresh(viagem)
     return viagem_dict(viagem)
+
 
 
 @router.put("/{viagem_id}")
@@ -150,8 +174,35 @@ def atualizar_viagem(
     if "barqueiro_id" in payload:
         payload["usuario_id"] = payload.pop("barqueiro_id")
 
+    # Detecta transição/atualização para concluída para aplicar regra RN:
+    # se a viagem foi marcada como concluída e o destino da viagem não bate com o destino da encomenda,
+    # então a encomenda fica disponível (sem viagem) até ser vinculada em uma viagem correta.
+    novo_status = payload.get("status", viagem.status)
+
     for campo, valor in payload.items():
         setattr(viagem, campo, valor)
+
+    if novo_status == "concluida":
+        encomendas_vinculadas = db.query(Encomenda).filter(Encomenda.viagem_id == viagem.id).all()
+        for encomenda in encomendas_vinculadas:
+            if encomenda.destino != viagem.destino:
+                encomenda.viagem_id = None
+                # Se a encomenda não corresponde ao destino final, ela volta a ficar pendente (aguardando vínculo).
+                encomenda.status = "pendente"
+
+    if novo_status == "cancelada":
+        # Ao cancelar a viagem, as encomendas perdem o vínculo e devem voltar para "pendente".
+        encomendas_vinculadas = db.query(Encomenda).filter(Encomenda.viagem_id == viagem.id).all()
+        for encomenda in encomendas_vinculadas:
+            encomenda.viagem_id = None
+            encomenda.status = "pendente"
+
+    # Regra global (sempre): se uma encomenda não estiver vinculada a nenhuma viagem,
+    # ela deve ficar com status "pendente" (até ser vinculada em uma viagem).
+    encomendas_sem_viagem = db.query(Encomenda).filter(Encomenda.viagem_id.is_(None)).all()
+    for encomenda in encomendas_sem_viagem:
+        if encomenda.status != "pendente":
+            encomenda.status = "pendente"
 
     calcular_eta_viagem(db, viagem)
     db.commit()

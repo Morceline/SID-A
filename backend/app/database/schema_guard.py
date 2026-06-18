@@ -29,7 +29,9 @@ def ensure_development_schema(engine):
         "ALTER TABLE ocorrencias ADD COLUMN IF NOT EXISTS origem VARCHAR DEFAULT 'manual'",
         "ALTER TABLE ocorrencias ADD COLUMN IF NOT EXISTS data_criacao TIMESTAMP",
         "ALTER TABLE ocorrencias ADD COLUMN IF NOT EXISTS resolvido BOOLEAN DEFAULT FALSE",
+        "CREATE TABLE IF NOT EXISTS barqueiro_embarcacoes (id SERIAL PRIMARY KEY, barqueiro_id INTEGER NOT NULL REFERENCES usuarios(id), embarcacao_id INTEGER NOT NULL REFERENCES embarcacoes(id), UNIQUE (barqueiro_id, embarcacao_id))",
         "UPDATE ocorrencias SET mensagem = COALESCE(mensagem, descricao, tipo) WHERE mensagem IS NULL",
+
         "UPDATE ocorrencias SET data_criacao = NOW() WHERE data_criacao IS NULL",
         "UPDATE eventos SET capturado_em = NOW() WHERE capturado_em IS NULL",
         "UPDATE eventos SET recebido_em = NOW() WHERE recebido_em IS NULL",
